@@ -111,7 +111,7 @@ class CommissionTests(unittest.TestCase):
                 self.assertEqual('data-ade="27.25"' in html, role == 'admin')
                 self.assertEqual('data-direct="42.75"' in html, role == 'admin')
                 self.assertEqual('retenue de 35 %' in html, role == 'admin')
-                self.assertEqual('revenue_preview.js' in html, role == 'admin')
+                self.assertIn('revenue_preview.js', html)
                 row['aleo_rate'] = Decimal('72.75')
                 context.update(revenues=[row], year=2026, commercial='',
                                summary=commission_summary([row]), pending=0)

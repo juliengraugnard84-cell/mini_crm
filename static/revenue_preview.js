@@ -16,6 +16,10 @@
         const net = cents - retained;
         const rate = preview.dataset[source.value];
         let text = `Retenue fournisseur : ${money(retained)} · CA net Aléo : ${money(net)}`;
+        if (preview.dataset.showCommission === 'false') {
+            preview.textContent = text;
+            return;
+        }
         if (rate !== undefined && rate !== '') {
             const commission = Math.round(net * Number(rate) / 100);
             text += ` · Commission commercial (${rate} %) : ${money(commission)} · Solde Aléo : ${money(net - commission)}`;

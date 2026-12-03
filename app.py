@@ -2644,21 +2644,17 @@ def chiffre_affaire():
     selected_commercial = (request.args.get("commercial") or "").strip()
     selected_commercial = selected_commercial if selected_commercial else None
 
-    where = []
-    params = []
-
+    if role not in ('admin', 'commercial'):
+        abort(403)
+    where = ["EXTRACT(YEAR FROM r.date::date)=%s"]
+    params = [selected_year]
     if role == "commercial":
         where.append("r.commercial=%s")
         params.append(username)
-
-    if role == "admin":
-
-        where.append("EXTRACT(YEAR FROM r.date::date)=%s")
-        params.append(selected_year)
-
-        if selected_commercial:
-            where.append("LOWER(r.commercial)=LOWER(%s)")
-            params.append(selected_commercial)
+        selected_commercial = username
+    elif selected_commercial:
+        where.append("LOWER(r.commercial)=LOWER(%s)")
+        params.append(selected_commercial)
 
     where_sql = ("WHERE " + " AND ".join(where)) if where else ""
 
@@ -2699,90 +2695,38 @@ def chiffre_affaire():
                 row.pop(key, None)
     revenus = [row_to_obj(r) for r in rows]
 
-    stats = defaultdict(lambda: defaultdict(float))
-    ca_mensuel_par_commercial = defaultdict(lambda: defaultdict(float))
-    totaux_par_commercial = defaultdict(float)
-
+    stats = defaultdict(lambda: defaultdict(Decimal))
+    ca_mensuel_par_commercial = defaultdict(lambda: defaultdict(Decimal))
+    totaux_par_commercial = defaultdict(Decimal)
     for r in rows:
-
-        try:
-
-            d = r["date"]
-            montant = float(r["montant"] or 0)
+        d = r["date"]
+        if isinstance(d, str):
+            d = date.fromisoformat(d[:10])
+        if d:
+            montant = Decimal(str(r["montant"] or 0))
             commercial = r["commercial"] or "Inconnu"
+            stats[d.year][d.month] += montant
+            ca_mensuel_par_commercial[commercial][d.month] += montant
+            totaux_par_commercial[commercial] += montant
 
-            if d:
-
-                stats[d.year][d.month] += montant
-
-                if d.year == selected_year:
-                    ca_mensuel_par_commercial[commercial][d.month] += montant
-                    totaux_par_commercial[commercial] += montant
-
-        except Exception:
-            pass
-
-    ca_total = 0
-    ca_annuel_perso = 0
-    ca_mensuel_perso = 0
-
+    # Cards, history and chart share the same scoped revenue records.
+    ca_annuel_perso = sum(totaux_par_commercial.values(), Decimal('0'))
+    ca_mensuel_perso = stats[selected_year].get(datetime.now().month, Decimal('0'))
+    ca_total = ca_annuel_perso
+    # Chart.js expects JSON numbers rather than Decimal strings.
+    ca_mensuel_par_commercial = {
+        name: {month: float(amount) for month, amount in months.items()}
+        for name, months in ca_mensuel_par_commercial.items()
+    }
     with conn.cursor() as cur:
-
-        cur.execute("SELECT COALESCE(SUM(montant),0) FROM revenus")
-        ca_total = cur.fetchone()[0] or 0
-
-        if role == "commercial":
-
-            cur.execute("""
-                SELECT COALESCE(SUM(montant),0)
-                FROM revenus
-                WHERE commercial=%s
-                AND date_trunc('year',date::date)
-                    = date_trunc('year',CURRENT_DATE)
-            """, (username,))
-            ca_annuel_perso = cur.fetchone()[0] or 0
-
-            cur.execute("""
-                SELECT COALESCE(SUM(montant),0)
-                FROM revenus
-                WHERE commercial=%s
-                AND date_trunc('month',date::date)
-                    = date_trunc('month',CURRENT_DATE)
-            """, (username,))
-            ca_mensuel_perso = cur.fetchone()[0] or 0
-
-        else:
-
-            admin_where = ["EXTRACT(YEAR FROM date::date)=%s"]
-            admin_params = [selected_year]
-
-            if selected_commercial:
-                admin_where.append("LOWER(commercial)=LOWER(%s)")
-                admin_params.append(selected_commercial)
-
-            admin_where_sql = " AND ".join(admin_where)
-
-            cur.execute(f"""
-                SELECT COALESCE(SUM(montant),0)
-                FROM revenus
-                WHERE {admin_where_sql}
-            """, tuple(admin_params))
-
-            ca_annuel_perso = cur.fetchone()[0] or 0
-
-            cur.execute(f"""
-                SELECT COALESCE(SUM(montant),0)
-                FROM revenus
-                WHERE {admin_where_sql}
-                AND EXTRACT(MONTH FROM date::date)
-                    = EXTRACT(MONTH FROM CURRENT_DATE)
-            """, tuple(admin_params))
-
-            ca_mensuel_perso = cur.fetchone()[0] or 0
-
-    with conn.cursor() as cur:
-
-        cur.execute("SELECT id,name FROM crm_clients ORDER BY name")
+        client_where = "WHERE LOWER(TRIM(c.status))='gagne'"
+        client_params = []
+        if role == 'commercial':
+            client_where += " AND c.owner_id=%s"
+            client_params.append(user.get('id'))
+        cur.execute(f"""SELECT c.id, c.name,
+                    EXISTS(SELECT 1 FROM revenus r WHERE r.client_id=c.id) AS has_revenue
+                    FROM crm_clients c {client_where} ORDER BY c.name""", tuple(client_params))
         clients = [row_to_obj(r) for r in cur.fetchall()]
 
     historique_ca = revenus
@@ -2799,6 +2743,7 @@ def chiffre_affaire():
         historique_ca=historique_ca,
         clients=clients,
         current_year=current_year,
+        current_month=datetime.now().month,
         selected_year=selected_year,
         selected_commercial=selected_commercial
     )
@@ -3012,51 +2957,24 @@ def commissions():
 @login_required
 def add_revenu():
 
-    conn = get_db()
-    ensure_commissions_schema(conn)
-    user = session.get("user") or {}
+    # Compatibility for old forms: use the same permissions, lock and duplicate
+    # protection as the single dossier form. Never trust a typed commercial name.
+    client_id = request.form.get('client_id', type=int)
+    if not client_id:
+        flash("Choisissez un dossier gagné pour saisir son CA.", "warning")
+        return redirect(url_for('chiffre_affaire'))
+    return validate_client_revenue(client_id)
 
-    role = user.get("role")
-    username = user.get("username")
 
-    date_revenu = (request.form.get("date") or "").strip()
-    commercial = (request.form.get("commercial") or "").strip()
-    dossier = (request.form.get("dossier") or "").strip()
-    client_id = request.form.get("client_id")
-    montant = (request.form.get("montant") or "").strip()
-    revenue_source = request.form.get('revenue_source', '')
-    supplier_name = (request.form.get('supplier_name') or '').strip()[:160] or None
-
-    try:
-        montant, _, _ = revenue_breakdown(montant, revenue_source)
-        signed_on, energy_type = contract_details(request.form)
-    except ValueError as error:
-        flash(str(error), "danger")
-        return redirect(url_for("chiffre_affaire"))
-
-    if role == "commercial":
-        commercial = username
-
-    if not date_revenu or not montant:
-        flash("Champs obligatoires manquants.", "danger")
-        return redirect(url_for("chiffre_affaire"))
-
-    try:
-
-        with conn.cursor() as cur:
-            insert_revenue(cur, date_revenu, commercial, dossier,
-                           client_id if client_id else None, montant, revenue_source, supplier_name, signed_on, energy_type)
-
-        conn.commit()
-        flash("Revenu ajouté avec succès.", "success")
-
-    except Exception as e:
-
-        conn.rollback()
-        logger.exception("Erreur ajout revenu : %r", e)
-        flash("Erreur lors de l'ajout.", "danger")
-
-    return redirect(url_for("chiffre_affaire"))
+@app.route('/revenus/saisie')
+@login_required
+def revenue_entry():
+    client_id = request.args.get('client_id', type=int)
+    if not client_id:
+        return redirect(url_for('chiffre_affaire'))
+    if not can_access_client(client_id):
+        abort(403)
+    return redirect(url_for('validate_client_revenue', client_id=client_id))
 
 
 # =========================================================

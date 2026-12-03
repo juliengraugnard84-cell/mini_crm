@@ -45,6 +45,41 @@ class ClientValidationTests(unittest.TestCase):
                          (date(2026, 11, 19), 'Alice', 'Dossier test', 42, Decimal('812.82'), 'ade', 'ade', Decimal('1250.50'), 'ade', Decimal('35'), None, date(2026, 11, 17), 'gaz', 'Alice'))
         self.conn.commit.assert_called_once()
 
+    def test_old_manual_entry_uses_same_dossier_validation(self):
+        response = self.client.post('/revenus/add', data=dict(
+            csrf_token='test', client_id=42, commercial='Forged', montant='1230.98',
+            date='2026-12-03', revenue_source='ade', signed_on='2026-12-03', energy_type='gaz'))
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(self.inserts()[0].args[1][1], 'Alice')
+        self.assertEqual(self.inserts()[0].args[1][4], Decimal('800.14'))
+        self.cur.fetchall.return_value = [dict(id=1)]
+        self.cur.execute.reset_mock()
+        self.client.post('/revenus/add', data=dict(csrf_token='test', client_id=42))
+        self.assertFalse(self.inserts())
+
+    def test_december_totals_share_history_and_commercial_scope(self):
+        for role in ('admin', 'commercial'):
+            with self.client.session_transaction() as session:
+                session['user'] = dict(session['user'], role=role)
+            self.cur.fetchall.side_effect = [[dict(
+                id=1, date=date(2026, 12, 3), montant=Decimal('1230.98'),
+                commercial='Alice', commission_rate=None, aleo_rate=None)], []]
+            response = self.client.get('/chiffre-affaire?year=2026&commercial=Bob')
+            self.assertEqual(response.status_code, 200)
+            context = self.render_template.call_args.kwargs
+            self.assertEqual(context['ca_annuel_perso'], Decimal('1230.98'))
+            self.assertEqual(context['ca_mensuel_par_commercial']['Alice'][12], 1230.98)
+            if context['current_month'] == 12:
+                self.assertEqual(context['ca_mensuel_perso'], Decimal('1230.98'))
+            queries = [call for call in self.cur.execute.call_args_list if 'FROM revenus r' in call.args[0] and 'LEFT JOIN' in call.args[0]]
+            self.assertEqual(queries[-1].args[1], (2026, 'Alice' if role == 'commercial' else 'Bob'))
+            with crm.app.test_request_context('/'):
+                html = crm.app.jinja_env.get_template('chiffre_affaire.html').render(
+                    **context, current_user=dict(id=7, username='Alice', role=role), available_endpoints=[], csrf_token='test', format_date=str)
+            self.assertIn('Ouvrir la saisie du CA', html)
+            self.assertNotIn('name="montant"', html)
+        self.cur.fetchall.side_effect = None
+
     def test_existing_ca_prevents_duplicate_submission(self):
         self.cur.fetchall.return_value = [dict(id=1, montant=100, date=date.today())]
         self.assertEqual(self.post().status_code, 302)
