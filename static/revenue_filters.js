@@ -1,3 +1,5 @@
-document.getElementById('ca-month')?.addEventListener('change', function () {
-    this.form.requestSubmit();
+document.querySelectorAll('#ca-month, #ca-commercial').forEach(select => {
+    select.addEventListener('change', function () {
+        this.form.requestSubmit();
+    });
 });

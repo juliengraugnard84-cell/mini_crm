@@ -2735,6 +2735,15 @@ def chiffre_affaire():
                     FROM crm_clients c {client_where} ORDER BY c.name""", tuple(client_params))
         clients = [row_to_obj(r) for r in cur.fetchall()]
 
+    commercial_choices = []
+    if role == 'admin':
+        with conn.cursor() as cur:
+            cur.execute("""SELECT username AS name FROM users WHERE role='commercial'
+                           UNION SELECT commercial AS name FROM revenus
+                           WHERE commercial IS NOT NULL AND TRIM(commercial) <> ''
+                           ORDER BY name""")
+            commercial_choices = [r['name'] for r in cur.fetchall()]
+
     monthly_rows = [r for r in rows if r['date'] and
                     (date.fromisoformat(r['date'][:10]) if isinstance(r['date'], str) else r['date']).month == selected_month]
     historique_ca = [row_to_obj(r) for r in monthly_rows]
@@ -2746,7 +2755,10 @@ def chiffre_affaire():
         return totals
 
     monthly_total = empty_totals()
-    monthly_people = {}
+    monthly_people = {
+        name: empty_totals() for name in commercial_choices
+        if not selected_commercial or name.casefold() == selected_commercial.casefold()
+    }
     for r in monthly_rows:
         person = monthly_people.setdefault(r['commercial'] or 'Inconnu', empty_totals())
         for bucket in (monthly_total, person):
@@ -2774,6 +2786,7 @@ def chiffre_affaire():
         month_labels=month_labels,
         monthly_total=monthly_total,
         monthly_people=monthly_people,
+        commercial_choices=commercial_choices,
         clients=clients,
         current_year=current_year,
         current_month=datetime.now().month,

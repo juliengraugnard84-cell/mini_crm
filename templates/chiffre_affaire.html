@@ -37,12 +37,13 @@
                 </div>
                 {% if current_user.role == 'admin' %}
                 <div class="col-md-4">
-                    <label class="form-label">Commercial</label>
-                    <input type="text"
-                           name="commercial"
-                           class="form-control"
-                           placeholder="Nom du commercial"
-                           value="{{ selected_commercial or '' }}">
+                    <label class="form-label" for="ca-commercial">Commercial</label>
+                    <select id="ca-commercial" name="commercial" class="form-select">
+                        <option value="" {% if not selected_commercial %}selected{% endif %}>Tous les commerciaux</option>
+                        {% for name in commercial_choices %}
+                        <option value="{{ name }}" {% if selected_commercial and name|lower == selected_commercial|lower %}selected{% endif %}>{{ name }}</option>
+                        {% endfor %}
+                    </select>
                 </div>
 
                 {% endif %}
@@ -94,7 +95,7 @@
 <div class="card mb-4">
     <div class="crm-table-top">
         <div>
-            <h5>{{ month_labels[selected_month - 1] }} {{ selected_year }} — détail du CA</h5>
+            <h5>{{ month_labels[selected_month - 1] }} {{ selected_year }} — {{ selected_commercial or 'Tous les commerciaux' }}</h5>
             <p class="crm-soft-note">CA net, partenaire, fournisseur choisi et commission par dossier.</p>
         </div>
     </div>

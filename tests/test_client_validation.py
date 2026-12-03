@@ -63,7 +63,7 @@ class ClientValidationTests(unittest.TestCase):
                 session['user'] = dict(session['user'], role=role)
             self.cur.fetchall.side_effect = [[dict(
                 id=1, date=date(2026, 12, 3), montant=Decimal('1230.98'),
-                commercial='Alice', commission_rate=None, aleo_rate=None)], []]
+                commercial='Alice', commission_rate=None, aleo_rate=None)], []] + ([[]] if role == 'admin' else [])
             response = self.client.get('/chiffre-affaire?year=2026&commercial=Bob')
             self.assertEqual(response.status_code, 200)
             context = self.render_template.call_args.kwargs
@@ -89,7 +89,7 @@ class ClientValidationTests(unittest.TestCase):
                 commercial=name, commission_rate=rate, aleo_rate=100-rate if rate is not None else None)
                 for i, month, amount, name, rate in [
                     (1, 12, '100', 'Alice', 30), (2, 12, '200', 'Alice', 30),
-                    (3, 11, '900', 'Alice', 30), (4, 12, '50', 'Alice', None)]], []]
+                    (3, 11, '900', 'Alice', 30), (4, 12, '50', 'Alice', None)]], []] + ([[]] if role == 'admin' else [])
             self.assertEqual(self.client.get('/chiffre-affaire?year=2026&month=12').status_code, 200)
             context = self.render_template.call_args.kwargs
             self.assertEqual(len(context['historique_ca']), 3)
@@ -111,6 +111,30 @@ class ClientValidationTests(unittest.TestCase):
             self.assertIn('Total Alice', html)
             self.assertIn('Total du mois', html)
             self.assertNotIn('900.00 EUR', html)
+        self.cur.fetchall.side_effect = None
+
+    def test_admin_all_commercials_including_zero_ca(self):
+        with self.client.session_transaction() as session:
+            session['user'] = dict(session['user'], role='admin')
+        self.cur.fetchall.side_effect = [[dict(
+            id=i, date=date(2026, 12, 3), montant=amount, commercial=name,
+            commission_rate=30, aleo_rate=70)
+            for i, name, amount in [(1, 'Alice', 100), (2, 'Bob', 250)]], [],
+            [dict(name=name) for name in ['Alice', 'Bob', 'Charlie']]]
+        self.assertEqual(self.client.get('/chiffre-affaire?year=2026&month=12&commercial=').status_code, 200)
+        context = self.render_template.call_args.kwargs
+        self.assertEqual(context['monthly_total']['ca'], 350)
+        self.assertEqual(context['monthly_people']['Alice']['ca'], 100)
+        self.assertEqual(context['monthly_people']['Bob']['ca'], 250)
+        self.assertEqual(context['monthly_people']['Charlie']['ca'], 0)
+        query = self.cur.execute.call_args_list[0]
+        self.assertEqual(query.args[1], (2026,))
+        with crm.app.test_request_context('/'):
+            html = crm.app.jinja_env.get_template('chiffre_affaire.html').render(
+                **context, current_user=dict(id=7, username='Admin', role='admin'),
+                available_endpoints=[], csrf_token='test', format_date=str)
+        self.assertIn('Tous les commerciaux', html)
+        self.assertIn('Total Charlie', html)
         self.cur.fetchall.side_effect = None
 
     def test_empty_month_and_invalid_month(self):
