@@ -59,7 +59,7 @@ try:
             return crm.app.jinja_env.get_template(name).render(**context)
         with patch.object(crm, 'get_db', return_value=conn), patch.object(crm, 'render_template', side_effect=render):
             html = crm.commissions()
-            assert '195.00' in html and '455.00' in html
+            assert '195.00' in html and '390.00' in html
             html = crm.commission_settings()
             assert '40.00' in html and 'Alice' in html
             assert "Fournisseur test" in crm.chiffre_affaire()

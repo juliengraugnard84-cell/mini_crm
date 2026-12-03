@@ -16,8 +16,9 @@ import logging
 import json
 import hashlib
 from decimal import Decimal, InvalidOperation
-from commissions import ensure_commissions_schema, parse_rate, insert_revenue, commission_values, revenue_breakdown, contract_details
+from commissions import ensure_commissions_schema, parse_rate, insert_revenue, commission_values, revenue_breakdown, contract_details, commission_summary
 from commission_statements import build_statement, statement_notes, pdf_statement, xlsx_statement, parse_payment
+from commission_accounting import accounting_pdf
 from markupsafe import Markup, escape
 from duplicate_detection import ACTIVE_STATUSES, match_reasons, is_blocking_match, normalize_name, normalize_reference
 from client_groups import ensure_client_groups_schema, attach_client_group, load_group_summaries, is_groupable
@@ -2923,6 +2924,42 @@ def update_commission_payment(revenue_id):
     return redirect(target)
 
 
+@app.route('/commissions/export.pdf')
+@login_required
+def commission_accounting_export():
+    user = session.get('user') or {}
+    if user.get('role') not in ('admin', 'commercial'):
+        abort(403)
+    try:
+        year = int(request.args.get('year', date.today().year))
+        month = int(request.args['month']) if request.args.get('month') else None
+        if not 1 <= year <= 9999 or (month is not None and not 1 <= month <= 12):
+            raise ValueError()
+    except (TypeError, ValueError):
+        abort(400)
+    admin = user['role'] == 'admin'
+    commercial = (request.args.get('commercial') or '').strip() if admin else user.get('username')
+    if not admin and not commercial:
+        abort(403)
+    where, params = ['EXTRACT(YEAR FROM r.date) = %s'], [year]
+    if month is not None:
+        where.append('EXTRACT(MONTH FROM r.date) = %s')
+        params.append(month)
+    if commercial:
+        where.append('r.commercial = %s')
+        params.append(commercial)
+    conn = get_db()
+    ensure_commissions_schema(conn)
+    with conn.cursor() as cur:
+        cur.execute('SELECT r.* FROM revenus r WHERE ' + ' AND '.join(where) + ' ORDER BY r.date, r.id', tuple(params))
+        rows = cur.fetchall()
+    stream = accounting_pdf(rows, year, month, admin, commercial or 'Tous les commerciaux')
+    period = f'{year:04d}-{month:02d}' if month else f'exercice-{year:04d}'
+    response = send_file(stream, as_attachment=True, download_name=f'commissions-comptabilite-{period}.pdf', mimetype='application/pdf')
+    response.headers['Cache-Control'] = 'private, no-store'
+    return response
+
+
 @app.route('/commissions')
 @login_required
 def commissions():
@@ -2950,26 +2987,22 @@ def commissions():
                        FROM revenus r LEFT JOIN crm_clients c ON c.id = r.client_id
                        WHERE ''' + ' AND '.join(where) + ' ORDER BY r.date DESC, r.id DESC', tuple(params))
         rows = cur.fetchall()
-    total_ca = Decimal('0')
-    total_commercial = Decimal('0')
-    total_aleo = Decimal('0')
-    pending = 0
     rows = [dict(row) for row in rows]
+    summary = commission_summary(rows)
     for row in rows:
-        total_ca += Decimal(str(row['montant']))
-        values = commission_values(row)
-        row['commission_amount'], row['aleo_amount'] = values if values else (None, None)
-        if values:
-            total_commercial += values[0]
-            total_aleo += values[1]
-        else:
-            pending += 1
         if user.get('role') != 'admin':
-            for key in ('commission_rate', 'aleo_rate', 'supplier_rate', 'initial_amount', 'aleo_amount'):
+            for key in ('commission_rate', 'aleo_rate', 'supplier_rate', 'initial_amount', 'aleo_amount', 'admin_amount', 'aleo_balance'):
                 row.pop(key, None)
+    if user.get('role') != 'admin':
+        for bucket in [summary['total'], *summary['months'].values()]:
+            for key in ('admin', 'aleo'):
+                bucket.pop(key, None)
+        for person in summary['people']:
+            for bucket in [person['totals'], *person['months'].values()]:
+                for key in ('admin', 'aleo'):
+                    bucket.pop(key, None)
     return render_template('commissions.html', revenues=rows, year=year, commercial=commercial,
-                           total_ca=total_ca, total_commercial=total_commercial,
-                           total_aleo=total_aleo, pending=pending)
+                           summary=summary, pending=summary['total']['pending'])
 
 
 # =========================================================

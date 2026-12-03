@@ -86,3 +86,38 @@ def commission_values(row):
     # Preserve the full CA down to the cent when the shares are complementary.
     aleo = amount.quantize(Decimal('.01'), rounding=ROUND_HALF_UP) - commercial
     return commercial, aleo
+
+
+def commission_summary(rows):
+    """Sum rounded revenue shares by salesperson and calendar month.
+
+    Admin earns 10% of recorded Aleo turnover, before commercial commission.
+    Unknown commercial rates leave the Aleo balance incomplete, not the admin fee.
+    """
+    def empty():
+        return dict(ca=Decimal('0'), commercial=Decimal('0'), admin=Decimal('0'),
+                    aleo=Decimal('0'), pending=0, count=0)
+
+    total, people, months = empty(), {}, {}
+    for row in rows:
+        amount = Decimal(str(row['montant']))
+        admin = (amount * Decimal('.10')).quantize(Decimal('.01'), rounding=ROUND_HALF_UP)
+        shares = commission_values(row)
+        row['commission_amount'] = shares[0] if shares else None
+        row['aleo_amount'] = shares[1] if shares else None
+        row['admin_amount'] = admin
+        row['aleo_balance'] = shares[1] - admin if shares else None
+        name = row.get('commercial') or 'Non attribué'
+        month = row['date'].month
+        person = people.setdefault(name, dict(name=name, totals=empty(), months={}))
+        monthly = person['months'].setdefault(month, empty())
+        for bucket in (total, person['totals'], monthly, months.setdefault(month, empty())):
+            bucket['ca'] += amount
+            bucket['admin'] += admin
+            bucket['count'] += 1
+            if shares:
+                bucket['commercial'] += shares[0]
+                bucket['aleo'] += shares[1] - admin
+            else:
+                bucket['pending'] += 1
+    return dict(total=total, people=sorted(people.values(), key=lambda p: p['name'].casefold()), months=months)
