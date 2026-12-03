@@ -80,6 +80,48 @@ class ClientValidationTests(unittest.TestCase):
             self.assertNotIn('name="montant"', html)
         self.cur.fetchall.side_effect = None
 
+    def test_month_filter_totals_and_admin_only_aleo(self):
+        for role in ('admin', 'commercial'):
+            with self.client.session_transaction() as session:
+                session['user'] = dict(session['user'], role=role)
+            self.cur.fetchall.side_effect = [[dict(
+                id=i, date=date(2026, month, 3), montant=Decimal(amount),
+                commercial=name, commission_rate=rate, aleo_rate=100-rate if rate is not None else None)
+                for i, month, amount, name, rate in [
+                    (1, 12, '100', 'Alice', 30), (2, 12, '200', 'Alice', 30),
+                    (3, 11, '900', 'Alice', 30), (4, 12, '50', 'Alice', None)]], []]
+            self.assertEqual(self.client.get('/chiffre-affaire?year=2026&month=12').status_code, 200)
+            context = self.render_template.call_args.kwargs
+            self.assertEqual(len(context['historique_ca']), 3)
+            self.assertEqual(context['monthly_total']['ca'], Decimal('350'))
+            self.assertEqual(context['monthly_total']['commercial'], Decimal('90'))
+            self.assertEqual(context['monthly_people']['Alice']['pending'], 1)
+            self.assertEqual(context['ca_mensuel_perso'], Decimal('350'))
+            self.assertEqual(context['ca_annuel_perso'], Decimal('1250'))
+            self.assertEqual('aleo' in context['monthly_total'], role == 'admin')
+            if role == 'admin':
+                self.assertEqual(context['monthly_total']['aleo'], Decimal('210'))
+            else:
+                self.assertNotIn('aleo_amount', vars(context['historique_ca'][0]))
+            with crm.app.test_request_context('/'):
+                html = crm.app.jinja_env.get_template('chiffre_affaire.html').render(
+                    **context, current_user=dict(id=7, username='Alice', role=role),
+                    available_endpoints=[], csrf_token='test', format_date=str)
+            self.assertEqual('Commission Aléo' in html, role == 'admin')
+            self.assertIn('Total Alice', html)
+            self.assertIn('Total du mois', html)
+            self.assertNotIn('900.00 EUR', html)
+        self.cur.fetchall.side_effect = None
+
+    def test_empty_month_and_invalid_month(self):
+        self.cur.fetchall.return_value = []
+        self.assertEqual(self.client.get('/chiffre-affaire?month=2').status_code, 200)
+        context = self.render_template.call_args.kwargs
+        self.assertEqual(context['historique_ca'], [])
+        self.assertEqual(context['monthly_total']['ca'], 0)
+        for month in ('0', '13'):
+            self.assertEqual(self.client.get('/chiffre-affaire?month=' + month).status_code, 400)
+
     def test_existing_ca_prevents_duplicate_submission(self):
         self.cur.fetchall.return_value = [dict(id=1, montant=100, date=date.today())]
         self.assertEqual(self.post().status_code, 302)

@@ -2641,6 +2641,12 @@ def chiffre_affaire():
     except Exception:
         selected_year = current_year
 
+    selected_month = request.args.get('month', default=datetime.now().month, type=int)
+    if selected_month is None or not 1 <= selected_month <= 12:
+        abort(400)
+    month_labels = ('Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
+                    'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre')
+
     selected_commercial = (request.args.get("commercial") or "").strip()
     selected_commercial = selected_commercial if selected_commercial else None
 
@@ -2711,7 +2717,7 @@ def chiffre_affaire():
 
     # Cards, history and chart share the same scoped revenue records.
     ca_annuel_perso = sum(totaux_par_commercial.values(), Decimal('0'))
-    ca_mensuel_perso = stats[selected_year].get(datetime.now().month, Decimal('0'))
+    ca_mensuel_perso = stats[selected_year].get(selected_month, Decimal('0'))
     ca_total = ca_annuel_perso
     # Chart.js expects JSON numbers rather than Decimal strings.
     ca_mensuel_par_commercial = {
@@ -2729,7 +2735,30 @@ def chiffre_affaire():
                     FROM crm_clients c {client_where} ORDER BY c.name""", tuple(client_params))
         clients = [row_to_obj(r) for r in cur.fetchall()]
 
-    historique_ca = revenus
+    monthly_rows = [r for r in rows if r['date'] and
+                    (date.fromisoformat(r['date'][:10]) if isinstance(r['date'], str) else r['date']).month == selected_month]
+    historique_ca = [row_to_obj(r) for r in monthly_rows]
+
+    def empty_totals():
+        totals = dict(ca=Decimal('0'), commercial=Decimal('0'), pending=0)
+        if role == 'admin':
+            totals['aleo'] = Decimal('0')
+        return totals
+
+    monthly_total = empty_totals()
+    monthly_people = {}
+    for r in monthly_rows:
+        person = monthly_people.setdefault(r['commercial'] or 'Inconnu', empty_totals())
+        for bucket in (monthly_total, person):
+            bucket['ca'] += Decimal(str(r['montant'] or 0))
+            if r['commission_amount'] is None:
+                bucket['pending'] += 1
+            else:
+                bucket['commercial'] += r['commission_amount']
+                if role == 'admin':
+                    bucket['aleo'] += r['aleo_amount']
+    monthly_people = dict(sorted(monthly_people.items(), key=lambda item: item[0].casefold()))
+
 
     return render_template(
         "chiffre_affaire.html",
@@ -2741,6 +2770,10 @@ def chiffre_affaire():
         ca_mensuel_par_commercial=ca_mensuel_par_commercial,
         totaux_par_commercial=totaux_par_commercial,
         historique_ca=historique_ca,
+        selected_month=selected_month,
+        month_labels=month_labels,
+        monthly_total=monthly_total,
+        monthly_people=monthly_people,
         clients=clients,
         current_year=current_year,
         current_month=datetime.now().month,
@@ -6806,7 +6839,7 @@ def validate_client_revenue(client_id):
                     error = "L'enregistrement a échoué. Vous pouvez réessayer."
                 else:
                     flash("Dossier validé : le CA après retenue fournisseur a été ajouté au chiffre d'affaires.", "success")
-                    return redirect(url_for("chiffre_affaire", year=parsed_date.year))
+                    return redirect(url_for("chiffre_affaire", year=parsed_date.year, month=parsed_date.month))
         elif request.method == "POST":
             conn.rollback()
             flash("Ce dossier possède déjà du chiffre d'affaires. Aucun montant ajouté.", "info")

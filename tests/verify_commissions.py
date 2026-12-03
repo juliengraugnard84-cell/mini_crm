@@ -51,7 +51,7 @@ try:
         cur.execute('SELECT * FROM revenus ORDER BY id DESC LIMIT 1')
         assert commission_values(cur.fetchone()) == (Decimal('250'), Decimal('250'))
     conn.commit()
-    with crm.app.test_request_context('/commissions?year=2026'):
+    with crm.app.test_request_context('/commissions?year=2026&month=11'):
         crm.session['user'] = dict(id=1, role='admin', username='admin')
         def render(name, **context):
             context.update(current_user=crm.session['user'], csrf_token='test', available_endpoints=[],
