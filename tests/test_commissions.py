@@ -145,9 +145,11 @@ class CommissionTests(unittest.TestCase):
     def test_route_summary_hides_admin_amounts_from_commercial(self):
         for role in ('admin', 'commercial'):
             conn = MagicMock()
-            conn.cursor.return_value.__enter__.return_value.fetchall.return_value = [dict(
+            cur = conn.cursor.return_value.__enter__.return_value
+            revenue_rows = [dict(
                 id=1, date=date(2026, 1, 1), commercial='Alice', montant=650,
                 commission_rate=30, aleo_rate=70, client_id=None, client_name='Dossier test')]
+            cur.fetchall.side_effect = [revenue_rows, [dict(name='Alice')]] if role == 'admin' else [revenue_rows]
             with patch.object(crm, 'get_db', return_value=conn), patch.object(crm, 'ensure_commissions_schema'), \
                  patch.object(crm, 'render_template', return_value='ok') as render:
                 response = self.client(role).get('/commissions?year=2026')

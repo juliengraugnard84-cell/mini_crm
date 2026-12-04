@@ -16,7 +16,7 @@ import logging
 import json
 import hashlib
 from decimal import Decimal, InvalidOperation
-from commissions import ensure_commissions_schema, parse_rate, insert_revenue, commission_values, revenue_breakdown, contract_details, commission_summary
+from commissions import ensure_commissions_schema, parse_rate, insert_revenue, commission_values, revenue_breakdown, contract_details, commission_summary, finance_period
 from commission_statements import build_statement, statement_notes, pdf_statement, xlsx_statement, parse_payment
 from commission_accounting import accounting_pdf
 from markupsafe import Markup, escape
@@ -2627,9 +2627,6 @@ def dashboard():
 @app.route("/chiffre-affaire")
 @login_required
 def chiffre_affaire():
-
-    conn = get_db()
-    ensure_commissions_schema(conn)
     user = session.get("user") or {}
     role = user.get("role")
     username = user.get("username")
@@ -2637,12 +2634,8 @@ def chiffre_affaire():
     current_year = datetime.now().year
 
     try:
-        selected_year = int(request.args.get("year", current_year))
-    except Exception:
-        selected_year = current_year
-
-    selected_month = request.args.get('month', default=datetime.now().month, type=int)
-    if selected_month is None or not 1 <= selected_month <= 12:
+        selected_year, selected_month = finance_period(request.args, current_year, datetime.now().month)
+    except ValueError:
         abort(400)
     month_labels = ('Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
                     'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre')
@@ -2652,6 +2645,10 @@ def chiffre_affaire():
 
     if role not in ('admin', 'commercial'):
         abort(403)
+    if role == 'commercial' and not username:
+        abort(403)
+    conn = get_db()
+    ensure_commissions_schema(conn)
     where = ["EXTRACT(YEAR FROM r.date::date)=%s"]
     params = [selected_year]
     if role == "commercial":
@@ -2679,7 +2676,6 @@ def chiffre_affaire():
                 r.supplier_name,
                 r.signed_on,
                 r.energy_type,
-                r.dossier,
                 r.aleo_rate,
                 c.name AS client_name
             FROM revenus r
@@ -2692,37 +2688,15 @@ def chiffre_affaire():
 
     # DictCursor rows only accept existing SQL columns; calculations need a dict.
     rows = [dict(row) for row in rows]
-    for row in rows:
-        values = commission_values(row)
-        row['commission_amount'] = values[0] if values else None
-        row['aleo_amount'] = values[1] if values else None
-        if role != 'admin':
-            for key in ('commission_rate', 'aleo_rate', 'aleo_amount'):
-                row.pop(key, None)
-    revenus = [row_to_obj(r) for r in rows]
-
-    stats = defaultdict(lambda: defaultdict(Decimal))
-    ca_mensuel_par_commercial = defaultdict(lambda: defaultdict(Decimal))
-    totaux_par_commercial = defaultdict(Decimal)
-    for r in rows:
-        d = r["date"]
-        if isinstance(d, str):
-            d = date.fromisoformat(d[:10])
-        if d:
-            montant = Decimal(str(r["montant"] or 0))
-            commercial = r["commercial"] or "Inconnu"
-            stats[d.year][d.month] += montant
-            ca_mensuel_par_commercial[commercial][d.month] += montant
-            totaux_par_commercial[commercial] += montant
-
-    # Cards, history and chart share the same scoped revenue records.
-    ca_annuel_perso = sum(totaux_par_commercial.values(), Decimal('0'))
-    ca_mensuel_perso = stats[selected_year].get(selected_month, Decimal('0'))
+    annual_summary = commission_summary(rows)
+    stats = {selected_year: {month: totals['ca'] for month, totals in annual_summary['months'].items()}}
+    totaux_par_commercial = {p['name']: p['totals']['ca'] for p in annual_summary['people']}
+    ca_annuel_perso = annual_summary['total']['ca']
+    ca_mensuel_perso = stats[selected_year].get(selected_month, Decimal('0')) if selected_month else ca_annuel_perso
     ca_total = ca_annuel_perso
-    # Chart.js expects JSON numbers rather than Decimal strings.
     ca_mensuel_par_commercial = {
-        name: {month: float(amount) for month, amount in months.items()}
-        for name, months in ca_mensuel_par_commercial.items()
+        p['name']: {month: float(totals['ca']) for month, totals in p['months'].items()}
+        for p in annual_summary['people']
     }
     with conn.cursor() as cur:
         client_where = "WHERE LOWER(TRIM(c.status))='gagne'"
@@ -2744,32 +2718,24 @@ def chiffre_affaire():
                            ORDER BY name""")
             commercial_choices = [r['name'] for r in cur.fetchall()]
 
-    monthly_rows = [r for r in rows if r['date'] and
-                    (date.fromisoformat(r['date'][:10]) if isinstance(r['date'], str) else r['date']).month == selected_month]
-    historique_ca = [row_to_obj(r) for r in monthly_rows]
-
-    def empty_totals():
-        totals = dict(ca=Decimal('0'), commercial=Decimal('0'), pending=0)
-        if role == 'admin':
-            totals['aleo'] = Decimal('0')
-        return totals
-
-    monthly_total = empty_totals()
+    monthly_rows = [r for r in rows if not selected_month or r['date'].month == selected_month]
+    monthly_summary = commission_summary(monthly_rows)
+    monthly_total = monthly_summary['total']
     monthly_people = {
-        name: empty_totals() for name in commercial_choices
+        name: commission_summary([])['total'] for name in commercial_choices
         if not selected_commercial or name.casefold() == selected_commercial.casefold()
     }
-    for r in monthly_rows:
-        person = monthly_people.setdefault(r['commercial'] or 'Inconnu', empty_totals())
-        for bucket in (monthly_total, person):
-            bucket['ca'] += Decimal(str(r['montant'] or 0))
-            if r['commission_amount'] is None:
-                bucket['pending'] += 1
-            else:
-                bucket['commercial'] += r['commission_amount']
-                if role == 'admin':
-                    bucket['aleo'] += r['aleo_amount']
+    monthly_people.update({person['name']: person['totals'] for person in monthly_summary['people']})
     monthly_people = dict(sorted(monthly_people.items(), key=lambda item: item[0].casefold()))
+    if role != 'admin':
+        for row in rows:
+            for key in ('commission_rate', 'aleo_rate', 'aleo_amount', 'admin_amount', 'aleo_balance'):
+                row.pop(key, None)
+        for bucket in [monthly_total, *monthly_people.values()]:
+            for key in ('admin', 'aleo'):
+                bucket.pop(key, None)
+    historique_ca = [row_to_obj(r) for r in monthly_rows]
+    revenus = [row_to_obj(r) for r in rows]
 
 
     return render_template(
@@ -2922,11 +2888,8 @@ def commission_accounting_export():
     if user.get('role') not in ('admin', 'commercial'):
         abort(403)
     try:
-        year = int(request.args.get('year', date.today().year))
-        month = int(request.args['month']) if request.args.get('month') else None
-        if not 1 <= year <= 9999 or (month is not None and not 1 <= month <= 12):
-            raise ValueError()
-    except (TypeError, ValueError):
+        year, month = finance_period(request.args, date.today().year)
+    except ValueError:
         abort(400)
     admin = user['role'] == 'admin'
     commercial = (request.args.get('commercial') or '').strip() if admin else user.get('username')
@@ -2957,22 +2920,25 @@ def commissions():
     user = session.get('user') or {}
     if user.get('role') not in ('admin', 'commercial'):
         abort(403)
-    conn = get_db()
-    ensure_commissions_schema(conn)
     try:
-        year = int(request.args.get('year', date.today().year))
-        if not 1 <= year <= 9999:
-            raise ValueError()
+        year, month = finance_period(request.args, date.today().year)
     except ValueError:
-        year = date.today().year
+        abort(400)
     commercial = (request.args.get('commercial') or '').strip()
     where = ['EXTRACT(YEAR FROM r.date) = %s']
     params = [year]
     if user.get('role') == 'commercial':
         commercial = user.get('username')
+        if not commercial:
+            abort(403)
+    if month:
+        where.append('EXTRACT(MONTH FROM r.date) = %s')
+        params.append(month)
     if commercial:
         where.append('r.commercial = %s')
         params.append(commercial)
+    conn = get_db()
+    ensure_commissions_schema(conn)
     with conn.cursor() as cur:
         cur.execute('''SELECT r.*, COALESCE(c.name, r.dossier) AS client_name
                        FROM revenus r LEFT JOIN crm_clients c ON c.id = r.client_id
@@ -2992,7 +2958,15 @@ def commissions():
             for bucket in [person['totals'], *person['months'].values()]:
                 for key in ('admin', 'aleo'):
                     bucket.pop(key, None)
-    return render_template('commissions.html', revenues=rows, year=year, commercial=commercial,
+    commercial_choices = []
+    if user.get('role') == 'admin':
+        with conn.cursor() as cur:
+            cur.execute("""SELECT username AS name FROM users WHERE role='commercial'
+                           UNION SELECT commercial AS name FROM revenus
+                           WHERE commercial IS NOT NULL AND TRIM(commercial) <> '' ORDER BY name""")
+            commercial_choices = [r['name'] for r in cur.fetchall()]
+    return render_template('commissions.html', revenues=rows, year=year, month=month, commercial=commercial,
+                           commercial_choices=commercial_choices,
                            summary=summary, pending=summary['total']['pending'])
 
 
@@ -3026,18 +3000,56 @@ def revenue_entry():
 # =========================================================
 # SUPPRESSION REVENU
 # =========================================================
+def revenue_return_url():
+    try:
+        year, month = finance_period(request.form, date.today().year, date.today().month)
+    except ValueError:
+        year, month = date.today().year, date.today().month
+    return url_for('chiffre_affaire', year=year, month=month or '',
+                   commercial=(request.form.get('commercial') or '').strip())
+
+
+@app.route('/revenus/<int:revenu_id>/commission', methods=['POST'])
+@admin_required
+def complete_revenue_commission(revenu_id):
+    """Explicitly complete a missing snapshot, never reprice an existing one."""
+    target = revenue_return_url()
+    try:
+        rate = parse_rate(request.form.get('commission_rate', ''))
+    except ValueError as error:
+        flash(str(error), 'danger')
+        return redirect(target)
+    conn = get_db()
+    ensure_commissions_schema(conn)
+    try:
+        with conn.cursor() as cur:
+            cur.execute('''UPDATE revenus SET commission_rate=%s, aleo_rate=%s
+                           WHERE id=%s AND (commission_rate IS NULL OR aleo_rate IS NULL)
+                           AND COALESCE(payment_status, 'to_invoice')='to_invoice' RETURNING id''',
+                        (rate, 100 - rate, revenu_id))
+            updated = cur.fetchone()
+        conn.commit()
+        flash('Commission calculée pour ce revenu.' if updated else
+              'Revenu introuvable, déjà calculé ou déjà facturé.', 'success' if updated else 'warning')
+    except Exception:
+        conn.rollback()
+        logger.exception('Erreur de complément de commission')
+        flash("Impossible d'enregistrer la commission. Réessayez.", 'danger')
+    return redirect(target)
+
+
 @app.route('/revenus/<int:revenu_id>/supplier', methods=['POST'])
 @admin_required
 def update_revenue_supplier(revenu_id):
     supplier_name = (request.form.get('supplier_name') or '').strip()
     if len(supplier_name) > 160:
         flash('Le nom du fournisseur ne doit pas dépasser 160 caractères.', 'danger')
-        return redirect(url_for('chiffre_affaire'))
+        return redirect(revenue_return_url())
     try:
         signed_on, energy_type = contract_details(request.form, required=False)
     except ValueError as error:
         flash(str(error), 'danger')
-        return redirect(url_for('chiffre_affaire'))
+        return redirect(revenue_return_url())
     conn = get_db()
     ensure_commissions_schema(conn)
     try:
@@ -3055,7 +3067,7 @@ def update_revenue_supplier(revenu_id):
         conn.rollback()
         logger.exception('Erreur mise à jour du fournisseur du revenu %s', revenu_id)
         flash("Impossible d'enregistrer le fournisseur.", 'danger')
-    return redirect(url_for('chiffre_affaire'))
+    return redirect(revenue_return_url())
 
 
 @app.route("/revenus/<int:revenu_id>/delete", methods=["POST"], endpoint="delete_revenu")
@@ -3081,7 +3093,7 @@ def delete_revenu(revenu_id):
         logger.exception("Erreur suppression revenu : %r", e)
         flash("Erreur lors de la suppression.", "danger")
 
-    return redirect(url_for("chiffre_affaire"))
+    return redirect(revenue_return_url())
 
 ############################################################
 # 9. ADMIN — UTILISATEURS (GESTION COMPLÈTE ET SÉCURISÉE)
@@ -6790,6 +6802,8 @@ def update_client_status(client_id):
 @app.route("/clients/<int:client_id>/validation", methods=["GET", "POST"])
 @login_required
 def validate_client_revenue(client_id):
+    if (session.get('user') or {}).get('role') not in ('admin', 'commercial'):
+        abort(403)
     if not can_access_client(client_id):
         abort(403)
     conn = get_db()
@@ -6824,17 +6838,12 @@ def validate_client_revenue(client_id):
         supplier_name = (request.form.get('supplier_name') or '').strip()[:160]
         if request.method == "POST" and not revenues:
             try:
-                amount = Decimal(amount_text.replace("\u202f", "").replace("\u00a0", "").replace(" ", "").replace(",", "."))
-                if not amount.is_finite() or amount <= 0 or amount > Decimal("999999999999.99") or amount != amount.quantize(Decimal("0.01")):
-                    raise ValueError()
-            except (InvalidOperation, ValueError):
-                error = "Saisissez un montant positif avec au maximum deux décimales."
-            if not error:
-                try:
-                    revenue_breakdown(amount, revenue_source)
-                    signed_on, energy_type = contract_details(request.form)
-                except ValueError as exc:
-                    error = str(exc)
+                amount, _, _ = revenue_breakdown(amount_text, revenue_source)
+                signed_on, energy_type = contract_details(request.form)
+                if len(request.form.get('supplier_name', '').strip()) > 160:
+                    raise ValueError('Le nom du fournisseur ne doit pas dépasser 160 caractères.')
+            except ValueError as exc:
+                error = str(exc)
             try:
                 parsed_date = date.fromisoformat(revenue_date)
             except ValueError:

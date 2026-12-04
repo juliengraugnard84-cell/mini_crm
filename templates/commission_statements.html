@@ -7,8 +7,12 @@
 {% if statement.end_month != statement.month %}{% set period_label = period_label ~ ' à ' ~ month_names[statement.end_month[5:7]|int - 1] ~ ' ' ~ statement.end_month[:4] %}{% endif %}
 {% set counts = namespace(rows=0) %}
 {% for group in statement.groups %}{% set counts.rows = counts.rows + group.rows|length %}{% endfor %}
+{% set finance_year = statement.month[:4]|int %}
+{% set finance_month = statement.month[5:7]|int %}
+{% set finance_commercial = selected_commercials[0] if selected_commercials|length == 1 else '' %}
+{% include 'finance_nav.html' %}
 <div class="statement-page">
-    <p class="statement-intro">Préparez votre relevé mensuel ou les commissions à joindre à votre facture.</p>
+    <p class="statement-intro">Retrouvez les commissions par date de signature ou par échéance prévue. Le tableau de CA utilise la date du revenu : les périodes peuvent donc différer.</p>
     <section class="statement-panel" aria-labelledby="statement-filter-title">
         <div class="statement-panel-title"><h2 id="statement-filter-title">Préparer un relevé</h2><span>Choisissez le type et la période</span></div>
         <form method="get" class="statement-filters">
@@ -54,9 +58,8 @@
             <div><span>Payé (déclaré)</span><strong data-live-money="paid">{{ '%.2f'|format(statement.paid) }} €</strong></div>
             <div><span>Reste à payer</span><strong data-live-money="outstanding">{{ '%.2f'|format(statement.outstanding) }} €</strong></div>
         </div>
-        <p class="statement-tracking-note" id="statement-live-status" role="status">Actualisation automatique des indicateurs toutes les 30 secondes.</p>
-        <button type="button" class="btn btn-outline-primary btn-sm" id="statement-refresh">Actualiser les indicateurs</button>
-        <p class="statement-tracking-note">Les indicateurs suivent les filtres du relevé affiché. Le CA inclut les dossiers dont la commission reste à calculer. Pour actualiser le détail des dossiers, cliquez sur « Afficher le relevé ».</p>
+        <a class="btn btn-outline-primary btn-sm" href="{{ url_for('commission_statements', mode=statement.mode, month=statement.month, end_month=statement.end_month, commercial=commercial) }}">Actualiser le relevé complet</a>
+        <p class="statement-tracking-note">Les totaux et les dossiers sont actualisés ensemble. Le CA inclut les dossiers dont la commission reste à calculer.</p>
         <p class="statement-tracking-note" id="statement-gross-warning" {% if not statement.missing_gross_count %}hidden{% endif %}>CA prestataire partiel : <span data-live-count="missing_gross_count">{{ statement.missing_gross_count }}</span> montant(s) initial(aux) manquant(s).</p>
         <p class="statement-tracking-note">Le suivi est déclaratif. Les anciens dossiers sont « À facturer » par défaut : vérifiez les règlements déjà effectués. Les commissions non calculées sont exclues des montants.</p>
     </section>

@@ -100,14 +100,15 @@ class ClientValidationTests(unittest.TestCase):
             self.assertEqual(context['ca_annuel_perso'], Decimal('1250'))
             self.assertEqual('aleo' in context['monthly_total'], role == 'admin')
             if role == 'admin':
-                self.assertEqual(context['monthly_total']['aleo'], Decimal('210'))
+                self.assertEqual(context['monthly_total']['aleo'], Decimal('180'))
+                self.assertEqual(context['monthly_total']['admin'], Decimal('35'))
             else:
                 self.assertNotIn('aleo_amount', vars(context['historique_ca'][0]))
             with crm.app.test_request_context('/'):
                 html = crm.app.jinja_env.get_template('chiffre_affaire.html').render(
                     **context, current_user=dict(id=7, username='Alice', role=role),
                     available_endpoints=[], csrf_token='test', format_date=str)
-            self.assertEqual('Commission Aléo' in html, role == 'admin')
+            self.assertEqual('Solde Aléo' in html, role == 'admin')
             self.assertIn('Total Alice', html)
             self.assertIn('Total du mois', html)
             self.assertNotIn('900.00 EUR', html)

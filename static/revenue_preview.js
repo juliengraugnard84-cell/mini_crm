@@ -3,7 +3,7 @@
     const source = document.getElementById('revenue-source');
     const preview = document.getElementById('revenue-preview');
     if (!amount || !source || !preview) return;
-    const money = cents => (cents / 100).toLocaleString('fr-FR', {style: 'currency', currency: 'EUR'});
+    const money = cents => (Number(cents) / 100).toLocaleString('fr-FR', {style: 'currency', currency: 'EUR'});
     function update() {
         const value = amount.value.replace(/[\s\u202f\u00a0]/g, '').replace(',', '.');
         const percent = Number(source.value === 'ade' ? preview.dataset.retentionAde : source.value === 'direct' ? preview.dataset.retentionDirect : 0);
@@ -11,8 +11,13 @@
             preview.textContent = "Saisissez la somme initiale et choisissez l'origine pour voir le calcul.";
             return;
         }
-        const cents = Math.round(Number(value) * 100);
-        const retained = Math.round(cents * percent / 100);
+        const [whole, fraction = ''] = value.split('.');
+        const cents = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'));
+        if (cents > 99999999999999n) {
+            preview.textContent = 'Le montant est trop élevé.';
+            return;
+        }
+        const retained = (cents * BigInt(percent) + 50n) / 100n;
         const net = cents - retained;
         const rate = preview.dataset[source.value];
         let text = `Retenue fournisseur : ${money(retained)} · CA net Aléo : ${money(net)}`;
@@ -21,8 +26,9 @@
             return;
         }
         if (rate !== undefined && rate !== '') {
-            const commission = Math.round(net * Number(rate) / 100);
-            text += ` · Commission commercial (${rate} %) : ${money(commission)} · Solde Aléo : ${money(net - commission)}`;
+            const commission = (net * BigInt(Math.round(Number(rate) * 100)) + 5000n) / 10000n;
+            const admin = (net * 10n + 50n) / 100n;
+            text += ` · Commission commercial (${rate} %) : ${money(commission)} · Commission admin : ${money(admin)} · Solde Aléo : ${money(net - commission - admin)}`;
         } else {
             text += ' · Taux commercial non configuré pour cette origine : configurez-le avant validation pour calculer les commissions.';
         }

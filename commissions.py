@@ -5,6 +5,19 @@ from datetime import date
 SOURCE_RATES = {'ade': Decimal('35'), 'direct': Decimal('50')}
 
 
+def finance_period(args, default_year, default_month=None):
+    """One period contract for screens and accounting exports; blank means a year."""
+    try:
+        year = int(args.get('year', default_year))
+        raw_month = args.get('month', default_month)
+        month = int(raw_month) if raw_month not in (None, '') else None
+        if not 1 <= year <= 9999 or (month is not None and not 1 <= month <= 12):
+            raise ValueError()
+    except (TypeError, ValueError):
+        raise ValueError('Choisissez une année et un mois valides.')
+    return year, month
+
+
 def revenue_breakdown(amount, source):
     if source not in SOURCE_RATES:
         raise ValueError('Choisissez ADE ou Fournisseur en direct.')
@@ -108,6 +121,8 @@ def commission_summary(rows):
         row['admin_amount'] = admin
         row['aleo_balance'] = shares[1] - admin if shares else None
         name = row.get('commercial') or 'Non attribué'
+        if isinstance(row['date'], str):
+            row['date'] = date.fromisoformat(row['date'][:10])
         month = row['date'].month
         person = people.setdefault(name, dict(name=name, totals=empty(), months={}))
         monthly = person['months'].setdefault(month, empty())

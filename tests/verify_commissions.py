@@ -97,7 +97,25 @@ try:
             assert 'Tout sélectionner' in html and 'Tout décocher' in html
             assert 'Modifier le suivi' in html and '02/01/2020' in html
             assert 'end_month=2026-12' in html
-    print('OK: migrations, preserved amounts, persisted payments, multi-month selection and templates on local PostgreSQL')
+    # Completing a missing snapshot is explicit, atomic and cannot overwrite it.
+    with conn.cursor() as cur:
+        cur.execute("""INSERT INTO revenus(date, commercial, dossier, montant)
+                       VALUES ('2026-12-04', 'Alice', 'Commission à compléter', 650) RETURNING id""")
+        missing_id = cur.fetchone()['id']
+    conn.commit()
+    for submitted_rate in ('30', '50'):
+        with crm.app.test_request_context(f'/revenus/{missing_id}/commission', method='POST', data={
+                'commission_rate': submitted_rate, 'year': '2026', 'month': '12', 'commercial': 'Alice'}):
+            crm.session['user'] = dict(id=1, role='admin', username='admin')
+            with patch.object(crm, 'get_db', return_value=conn):
+                response = crm.complete_revenue_commission(missing_id)
+                assert 'year=2026&month=12&commercial=Alice' in response.location
+        with conn.cursor() as cur:
+            cur.execute('SELECT * FROM revenus WHERE id=%s', (missing_id,))
+            completed = cur.fetchone()
+            assert commission_values(completed) == (Decimal('195'), Decimal('455'))
+            assert completed['montant'] == 650
+    print('OK: migrations, preserved amounts, persisted payments, missing-rate completion, multi-month selection and templates on local PostgreSQL')
 finally:
     conn.rollback()
     with conn.cursor() as cur:

@@ -2,17 +2,18 @@
 {% block title %}Chiffre d'affaires{% endblock %}
 
 {% block content %}
+{% set admin = current_user.role == 'admin' %}
+{% set period = (month_labels[selected_month - 1] ~ ' ' ~ selected_year) if selected_month else ('Année ' ~ selected_year) %}
+{% set finance_year, finance_month, finance_commercial = selected_year, selected_month, selected_commercial %}
+
 
 <div class="page-header mb-4">
     <h1>Chiffre d'affaires</h1>
-    <p class="text-muted">Pour les nouvelles validations : CA net après retenue ADE ou fournisseur, avant commission du commercial. Les anciens revenus sont conservés tels quels.</p>
-    <div class="crm-finance-actions">
-    <a href="{{ url_for('commission_statements') }}" class="btn btn-primary">Relevés PDF / Excel</a>
-    <a href="{{ url_for('commissions') }}" class="btn btn-outline-primary">Voir les commissions</a>
-    {% if current_user and current_user.role == 'admin' %}<a href="{{ url_for('commission_settings') }}" class="btn btn-outline-secondary">Configurer les commissions</a>{% endif %}
-    </div>
+    <p class="text-muted">Saisissez le CA d'un dossier gagné, puis retrouvez automatiquement ses commissions.</p>
+
 </div>
 
+{% include 'finance_nav.html' %}
 {% if current_user and current_user.role in ['admin', 'commercial'] %}
 <div class="card mb-4">
     <div class="card-body">
@@ -20,18 +21,14 @@
 
         <form method="get">
             <div class="row g-3 align-items-end">
-                <div class="col-md-3">
-                    <label class="form-label">Annee</label>
-                    <select name="year" class="form-select">
-                        {% for y in range(2022, current_year + 1) %}
-                        <option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>{{ y }}</option>
-                        {% endfor %}
-                    </select>
+                <div class="col-md-2">
+                    <label class="form-label" for="ca-year">Année</label>
+                    <input id="ca-year" class="form-control" type="number" name="year" min="1" max="9999" value="{{ selected_year }}" required>
                 </div>
 
                 <div class="col-md-3">
                     <label class="form-label" for="ca-month">Mois</label>
-                    <select id="ca-month" name="month" class="form-select">
+                    <select id="ca-month" name="month" class="form-select"><option value="" {% if not selected_month %}selected{% endif %}>Toute l’année</option>
                         {% for label in month_labels %}<option value="{{ loop.index }}" {% if loop.index == selected_month %}selected{% endif %}>{{ label }}</option>{% endfor %}
                     </select>
                 </div>
@@ -56,24 +53,15 @@
 </div>
 {% endif %}
 
-<section class="kpi-grid mb-4">
-    <div class="kpi-tile">
-        <div class="kpi-label">Chiffre d'affaires annuel — {{ selected_year }}</div>
-        <div class="kpi-value">{{ (ca_annuel_perso|default(0))|round(2) }} EUR</div>
-    </div>
-
-    <div class="kpi-tile">
-        <div class="kpi-label">Chiffre d'affaires — {{ month_labels[selected_month - 1] }}/{{ selected_year }}</div>
-        <div class="kpi-value">{{ (ca_mensuel_perso|default(0))|round(2) }} EUR</div>
-    </div>
-
-    {% if current_user and current_user.role == 'commercial' and total_ca is defined %}
-    <div class="kpi-tile">
-        <div class="kpi-label">CA global (information)</div>
-        <div class="kpi-value">{{ (total_ca|default(0))|round(2) }} EUR</div>
-    </div>
+<section class="kpi-grid mb-4" aria-label="Totaux de la période">
+    <div class="kpi-tile"><div class="kpi-label">CA net · {{ period }}</div><div class="kpi-value">{{ '%.2f'|format(monthly_total.ca) }} EUR</div><small>CA annuel : {{ '%.2f'|format(ca_annuel_perso) }} EUR</small></div>
+    <div class="kpi-tile"><div class="kpi-label">Commissions commerciales</div><div class="kpi-value">{{ '%.2f'|format(monthly_total.commercial) }} EUR{{ ' *' if monthly_total.pending else '' }}</div></div>
+    {% if admin %}
+    <div class="kpi-tile"><div class="kpi-label">Commission admin · 10 %</div><div class="kpi-value">{{ '%.2f'|format(monthly_total.admin) }} EUR</div></div>
+    <div class="kpi-tile"><div class="kpi-label">Solde Aléo après commissions</div><div class="kpi-value">{{ '%.2f'|format(monthly_total.aleo) }} EUR{{ ' *' if monthly_total.pending else '' }}</div></div>
     {% endif %}
 </section>
+{% if monthly_total.pending %}<div class="alert alert-warning">* {{ monthly_total.pending }} commission(s) à compléter. Les totaux de commissions et de solde sont partiels.{% if admin %} Renseignez le taux sur les lignes concernées ci-dessous.{% else %} Contactez votre administrateur pour les compléter.{% endif %}</div>{% endif %}
 
 <div class="card mb-4"><div class="card-body">
     <h5>Saisir le chiffre d'affaires d'un dossier</h5>
@@ -95,8 +83,8 @@
 <div class="card mb-4">
     <div class="crm-table-top">
         <div>
-            <h5>{{ month_labels[selected_month - 1] }} {{ selected_year }} — {{ selected_commercial or 'Tous les commerciaux' }}</h5>
-            <p class="crm-soft-note">CA net, partenaire, fournisseur choisi et commission par dossier.</p>
+            <h5>{{ period }} — {{ selected_commercial or 'Tous les commerciaux' }}</h5>
+            <p class="crm-soft-note">Montants calculés sur la date du CA. Ouvrez un dossier pour retrouver sa fiche.</p>
         </div>
     </div>
 
@@ -106,12 +94,10 @@
                 <tr>
                     <th>Date</th>
                     <th>Dossier</th>
-                    <th>Commercial</th>
-                    <th>Partenaire</th>
-                    <th>Fournisseur choisi</th>
+                    <th>Contrat</th>
                     <th>CA net</th>
                     <th>Commission commercial</th>
-                    {% if current_user.role == 'admin' %}<th>Commission Aléo</th>{% endif %}
+                    {% if current_user.role == 'admin' %}<th>Admin · 10 %</th><th>Solde Aléo</th>{% endif %}
                     {% if current_user.role == 'admin' %}<th class="text-end">Action</th>{% endif %}
                 </tr>
             </thead>
@@ -119,15 +105,14 @@
             {% for r in historique_ca %}
                 <tr>
                     <td>{{ format_date(r.date) }}</td>
-                    <td>{{ r.client_name or r.dossier or 'Sans dossier' }}</td>
-                    <td>{{ r.commercial }}</td>
-                    <td>{{ {'ade': 'ADE', 'direct': 'Fournisseur en direct'}.get(r.revenue_source, 'Non renseigné') }}</td>
+                    <td>{% if r.client_id %}<a href="{{ url_for('client_detail', client_id=r.client_id) }}">{{ r.client_name or r.dossier or 'Dossier' }}</a>{% else %}{{ r.client_name or r.dossier or 'Sans dossier' }}{% endif %}<div class="small text-muted">{{ r.commercial }}</div></td>
                     <td>
+                        <div class="small text-muted">{{ {'ade': 'ADE', 'direct': 'Fournisseur en direct'}.get(r.revenue_source, 'Origine non renseignée') }}</div>
                         {% if current_user.role == 'admin' %}
                         <div>{{ r.supplier_name or 'Non renseigné' }}</div>
-                        <details class="crm-disclosure crm-metadata-summary"><summary>Modifier le contrat</summary>
+                        <details class="crm-disclosure crm-metadata-summary"><summary>Compléter le contrat</summary>
                         <form method="post" action="{{ url_for('update_revenue_supplier', revenu_id=r.id) }}" class="d-flex flex-column gap-2">
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% include "revenue_context.html" %}
                             <input class="form-control form-control-sm" name="supplier_name" maxlength="160" value="{{ r.supplier_name or '' }}" placeholder="Fournisseur" aria-label="Fournisseur du dossier {{ r.client_name or r.dossier or r.id }}">
                             <label class="small" for="signed-{{ r.id }}">Date de signature</label>
                             <input id="signed-{{ r.id }}" class="form-control form-control-sm" type="date" name="signed_on" value="{{ r.signed_on.isoformat() if r.signed_on else '' }}">
@@ -143,46 +128,52 @@
                         {% else %}{{ r.supplier_name or 'Non renseigné' }}{% endif %}
                     </td>
                     <td><strong>{{ '%.2f'|format(r.montant|default(0)) }} EUR</strong></td>
-                    <td>{{ ('%.2f'|format(r.commission_amount) + ' EUR') if r.commission_amount is not none else 'Non calculée' }}</td>
+                    <td>{% if r.commission_amount is not none %}{{ '%.2f'|format(r.commission_amount) }} EUR{% else %}<span class="text-warning">À compléter</span>
+                    {% if admin %}<form method="post" action="{{ url_for('complete_revenue_commission', revenu_id=r.id) }}" class="mt-2">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% include 'revenue_context.html' %}
+                        <label class="small" for="missing-rate-{{ r.id }}">Taux de ce revenu (%)</label>
+                        <input id="missing-rate-{{ r.id }}" class="form-control form-control-sm" type="number" name="commission_rate" min="0" max="100" step="0.01" required>
+                        <button class="btn btn-sm btn-outline-primary mt-2">Calculer la commission</button>
+                    </form>{% endif %}{% endif %}</td>
                     {% if current_user.role == 'admin' %}
-                    <td>{{ ('%.2f'|format(r.aleo_amount) + ' EUR') if r.aleo_amount is not none else 'Non calculée' }}</td>
+                    <td>{{ '%.2f'|format(r.admin_amount) }} EUR</td><td>{{ ('%.2f'|format(r.aleo_balance) + ' EUR') if r.aleo_balance is not none else 'À compléter' }}</td>
                     <td class="text-end">
                         <form method="post"
                               action="{{ url_for('delete_revenu', revenu_id=r.id) }}"
-                              onsubmit="return confirm('Supprimer ce chiffre d\\'affaires ?');"
+                              onsubmit="return confirm(&quot;Supprimer ce chiffre d’affaires et sa commission ?&quot;);"
                               style="display:inline;">
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% include "revenue_context.html" %}
                             <button class="btn btn-sm btn-danger">Supprimer</button>
                         </form>
                     </td>
                     {% endif %}
                 </tr>
             {% else %}
-                <tr><td colspan="{{ 9 if current_user.role == 'admin' else 7 }}" class="text-muted">Aucun CA enregistré pour ce mois.</td></tr>
+                <tr><td colspan="{{ 8 if current_user.role == 'admin' else 5 }}" class="text-muted">Aucun CA enregistré pour cette période.</td></tr>
             {% endfor %}
             </tbody>
             <tfoot class="table-light">
                 {% for name, totals in monthly_people.items() %}
                 <tr>
-                    <th colspan="5">Total {{ name }}</th>
+                    <th colspan="3">Total {{ name }}</th>
                     <td>{{ '%.2f'|format(totals.ca) }} EUR</td>
                     <td>{{ '%.2f'|format(totals.commercial) }} EUR{{ ' *' if totals.pending else '' }}</td>
-                    {% if current_user.role == 'admin' %}<td>{{ '%.2f'|format(totals.aleo) }} EUR{{ ' *' if totals.pending else '' }}</td><td></td>{% endif %}
+                    {% if current_user.role == 'admin' %}<td>{{ '%.2f'|format(totals.admin) }} EUR</td><td>{{ '%.2f'|format(totals.aleo) }} EUR{{ ' *' if totals.pending else '' }}</td><td></td>{% endif %}
                 </tr>
                 {% endfor %}
                 <tr class="fw-bold">
-                    <th colspan="5">Total du mois</th>
+                    <th colspan="3">{{ 'Total du mois' if selected_month else 'Total annuel' }}</th>
                     <td>{{ '%.2f'|format(monthly_total.ca) }} EUR</td>
                     <td>{{ '%.2f'|format(monthly_total.commercial) }} EUR{{ ' *' if monthly_total.pending else '' }}</td>
-                    {% if current_user.role == 'admin' %}<td>{{ '%.2f'|format(monthly_total.aleo) }} EUR{{ ' *' if monthly_total.pending else '' }}</td><td></td>{% endif %}
+                    {% if current_user.role == 'admin' %}<td>{{ '%.2f'|format(monthly_total.admin) }} EUR</td><td>{{ '%.2f'|format(monthly_total.aleo) }} EUR{{ ' *' if monthly_total.pending else '' }}</td><td></td>{% endif %}
                 </tr>
             </tfoot>
         </table></div>
         {% if monthly_total.pending %}<p class="text-muted">* Totaux de commissions partiels : {{ monthly_total.pending }} revenu(s) sans taux commercial renseigné.</p>{% endif %}
-        {% if current_user.role == 'admin' %}<p class="text-muted small">Commission Aléo : CA net moins commission commerciale, avant la commission admin.</p>{% endif %}
+        {% if current_user.role == 'admin' %}<p class="text-muted small">Solde Aléo = CA net − commission commerciale − commission admin. Les taux historiques restent conservés.</p>{% endif %}
     </div>
 </div>
 {% endif %}
 
-<script src="{{ url_for('static', filename='revenue_filters.js') }}"></script>
+
 {% endblock %}

@@ -3,10 +3,10 @@
 {% block content %}
 <div class="page-header mb-4">
     <h1>Configuration des commissions</h1>
-    <p class="text-muted">ADE : retenue de 35 %. Fournisseur en direct : retenue de 50 %. Chaque taux commercial s'applique au CA après cette retenue ; Aléo garde le solde.</p>
+    <p class="text-muted">ADE : retenue de 35 %. Fournisseur en direct : retenue de 50 %. Le taux commercial s'applique au CA net. La commission admin est de 10 % du CA net ; Aléo conserve le reste.</p>
     <a href="{{ url_for('commissions') }}" class="btn btn-outline-primary">Voir les commissions</a>
 </div>
-<div class="alert alert-info">Les changements s'appliquent aux prochains CA enregistrés. Les taux déjà appliqués restent conservés dans l'historique. Les revenus sans configuration sont signalés comme non calculés.</div>
+<div class="alert alert-info">Ces taux s'appliquent aux prochains CA. Pour un ancien revenu sans commission, ouvrez le <a href="{{ url_for('chiffre_affaire', month='') }}">chiffre d'affaires</a> et renseignez son taux sur la ligne concernée. Les commissions déjà calculées restent inchangées.</div>
 <div class="card mb-4"><div class="card-body">
     <h2 class="h5">Taux par commercial</h2>
     {% for commercial in commercials %}
@@ -14,7 +14,7 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <input type="hidden" name="commercial_id" value="{{ commercial.id }}">
         <div class="col-md-3"><strong>{{ commercial.username }}</strong>
-            {% if commercial.commission_rate is none %}<div class="text-warning">À configurer</div>{% endif %}
+            {% if commercial.commission_rate is none or commercial.direct_commission_rate is none %}<div class="text-warning">À configurer</div>{% endif %}
         </div>
         <div class="col-md-3">
             <label class="form-label" for="rate-{{ commercial.id }}">Taux ADE (%)</label>
