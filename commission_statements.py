@@ -36,10 +36,10 @@ def parse_payment(form):
     return status, invoiced, paid
 
 
-def payment_date(signed_on):
+def payment_date(signed_on, month_offset=2, day=5):
     # November -> January, according to the agreed business rule.
-    month_index = signed_on.year * 12 + signed_on.month - 1 + 2
-    return date(month_index // 12, month_index % 12 + 1, 1)
+    month_index = signed_on.year * 12 + signed_on.month - 1 + month_offset
+    return date(month_index // 12, month_index % 12 + 1, day)
 
 
 def build_statement(rows, mode, month, scope, end_month=None):
@@ -115,7 +115,7 @@ def build_statement(rows, mode, month, scope, end_month=None):
 
 
 def statement_notes(statement):
-    notes = ['Paiement prévisionnel au début du deuxième mois suivant la signature (novembre -> janvier).',
+    notes = ['Paiement prévisionnel le 5 du deuxième mois suivant la signature (novembre -> 5 janvier).',
              'CA prestataire = somme initiale avant retenue ; CA net = après retenue ; commission = montant du commercial.',
              "Relevé justificatif à joindre à la facture. Il ne constate pas un paiement effectué."]
     if statement['missing_signature']:

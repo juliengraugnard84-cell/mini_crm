@@ -95,7 +95,8 @@ def commission_values(row):
     if rate is None or aleo_rate is None:
         return None
     amount = Decimal(str(row['montant']))
-    commercial = (amount * Decimal(str(rate)) / 100).quantize(Decimal('.01'), rounding=ROUND_HALF_UP)
+    override = row.get('commission_amount_override')
+    commercial = Decimal(str(override)) if override is not None else (amount * Decimal(str(rate)) / 100).quantize(Decimal('.01'), rounding=ROUND_HALF_UP)
     # Preserve the full CA down to the cent when the shares are complementary.
     aleo = amount.quantize(Decimal('.01'), rounding=ROUND_HALF_UP) - commercial
     return commercial, aleo
@@ -114,7 +115,7 @@ def commission_summary(rows):
     total, people, months = empty(), {}, {}
     for row in rows:
         amount = Decimal(str(row['montant']))
-        admin = (amount * Decimal('.10')).quantize(Decimal('.01'), rounding=ROUND_HALF_UP)
+        admin = Decimal(str(row['admin_amount_override'])) if row.get('admin_amount_override') is not None else (amount * Decimal('.10')).quantize(Decimal('.01'), rounding=ROUND_HALF_UP)
         shares = commission_values(row)
         row['commission_amount'] = shares[0] if shares else None
         row['aleo_amount'] = shares[1] if shares else None

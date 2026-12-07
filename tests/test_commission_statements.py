@@ -27,9 +27,9 @@ class StatementTests(unittest.TestCase):
         return row
 
     def test_calendar_months_and_year_boundary(self):
-        for signed, expected in [(date(2026, 11, 30), date(2027, 1, 1)),
-                                 (date(2026, 12, 1), date(2027, 2, 1)),
-                                 (date(2028, 2, 29), date(2028, 4, 1))]:
+        for signed, expected in [(date(2026, 11, 30), date(2027, 1, 5)),
+                                 (date(2026, 12, 1), date(2027, 2, 5)),
+                                 (date(2028, 2, 29), date(2028, 4, 5))]:
             self.assertEqual(payment_date(signed), expected)
 
     def test_signature_month_differs_from_billing_month(self):

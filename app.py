@@ -39,6 +39,7 @@ from flask import (
     session,
     abort,
     g,
+    has_request_context,
 )
 
 from werkzeug.utils import secure_filename
@@ -231,6 +232,10 @@ def get_db():
     """
     if "db" not in g:
         g.db = _connect_db()
+        if has_request_context() and session.get('user'):
+            with g.db.cursor() as cur:
+                cur.execute("SELECT set_config('crm.actor',%s,false)",
+                            (str(session['user'].get('id')) + ':' + session['user'].get('username',''),))
     return g.db
 
 
@@ -2634,7 +2639,7 @@ def chiffre_affaire():
     current_year = datetime.now().year
 
     try:
-        selected_year, selected_month = finance_period(request.args, current_year, datetime.now().month)
+        selected_year, selected_month = finance_period(request.args, current_year)
     except ValueError:
         abort(400)
     month_labels = ('Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
@@ -2729,7 +2734,7 @@ def chiffre_affaire():
     monthly_people = dict(sorted(monthly_people.items(), key=lambda item: item[0].casefold()))
     if role != 'admin':
         for row in rows:
-            for key in ('commission_rate', 'aleo_rate', 'aleo_amount', 'admin_amount', 'aleo_balance'):
+            for key in ('commission_rate', 'aleo_rate', 'aleo_amount', 'admin_amount', 'aleo_balance', 'admin_amount_override'):
                 row.pop(key, None)
         for bucket in [monthly_total, *monthly_people.values()]:
             for key in ('admin', 'aleo'):
@@ -2948,7 +2953,7 @@ def commissions():
     summary = commission_summary(rows)
     for row in rows:
         if user.get('role') != 'admin':
-            for key in ('commission_rate', 'aleo_rate', 'supplier_rate', 'initial_amount', 'aleo_amount', 'admin_amount', 'aleo_balance'):
+            for key in ('commission_rate', 'aleo_rate', 'supplier_rate', 'initial_amount', 'aleo_amount', 'admin_amount', 'aleo_balance', 'admin_amount_override'):
                 row.pop(key, None)
     if user.get('role') != 'admin':
         for bucket in [summary['total'], *summary['months'].values()]:
@@ -9114,6 +9119,8 @@ def debug_routes():
 
 from document_sync import register_document_sync
 register_document_sync(sys.modules[__name__])
+from finance import register_finance
+register_finance(sys.modules[__name__])
 
 if __name__ == "__main__":
     """

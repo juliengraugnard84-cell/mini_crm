@@ -1,4 +1,5 @@
 <nav class="d-flex flex-wrap gap-2 mb-4" aria-label="Chiffre d'affaires et commissions">
+    <a class="btn btn-outline-primary" href="{{ url_for('finance.home') }}">Finances et facturation</a>
     <a class="btn {{ 'btn-primary' if request.endpoint == 'chiffre_affaire' else 'btn-outline-primary' }}" href="{{ url_for('chiffre_affaire', year=finance_year, month=finance_month or '', commercial=finance_commercial or '') }}">Chiffre d'affaires</a>
     <a class="btn {{ 'btn-primary' if request.endpoint == 'commissions' else 'btn-outline-primary' }}" href="{{ url_for('commissions', year=finance_year, month=finance_month or '', commercial=finance_commercial or '') }}">Commissions</a>
     <a class="btn btn-outline-primary" href="{{ url_for('commission_statements', month='%04d-%02d'|format(finance_year, finance_month or 1), end_month='%04d-%02d'|format(finance_year, finance_month or 12), commercial=finance_commercial or '') }}">Relevés PDF / Excel</a>

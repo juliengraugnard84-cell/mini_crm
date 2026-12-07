@@ -1,0 +1,75 @@
+"""Financial rules shared by UI, invoices and exports. All amounts are Decimal."""
+from calendar import monthrange
+from datetime import date
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+
+CENT = Decimal('.01')
+CATEGORIES = {'clients': 'Dossiers clients', 'team': 'Commissions dossiers commerciaux'}
+ADJUSTMENTS = {'announced': 'Annoncée', 'disputed': 'Contestée', 'confirmed': 'Confirmée',
+               'cancelled': 'Annulée', 'refunded': 'Remboursée', 'regularized': 'Régularisée'}
+
+
+def money(value):
+    try:
+        value = Decimal(str(value).replace(' ', '').replace(',', '.'))
+        if not value.is_finite() or abs(value) > Decimal('999999999999.99'):
+            raise ValueError()
+        return value.quantize(CENT, rounding=ROUND_HALF_UP)
+    except (InvalidOperation, ValueError, TypeError):
+        raise ValueError('Montant invalide.')
+
+
+def positive(value):
+    result = money(value)
+    if result <= 0:
+        raise ValueError('Le montant doit être positif.')
+    return result
+
+
+def shifted(day, offset, target_day=1):
+    index = day.year * 12 + day.month - 1 + int(offset)
+    year, month = index // 12, index % 12 + 1
+    return date(year, month, min(int(target_day), monthrange(year, month)[1]))
+
+
+def schedule(signed, settings):
+    if not signed:
+        return None, None
+    if isinstance(signed, str):
+        signed = date.fromisoformat(signed[:10])
+    return (shifted(signed, settings['billing_offset']),
+            shifted(signed, settings['payment_offset'], settings['payment_day']))
+
+
+def period(args):
+    try:
+        year = int(args.get('year') or date.today().year)
+        month = int(args['month']) if args.get('month') else None
+        start = date.fromisoformat(args['start']) if args.get('start') else date(year, month or 1, 1)
+        end = date.fromisoformat(args['end']) if args.get('end') else date(year, month or 12, monthrange(year, month or 12)[1])
+        if end < start:
+            raise ValueError()
+        return start, end
+    except (ValueError, TypeError, OverflowError):
+        raise ValueError('Période invalide.')
+
+
+def invoice_state(invoice, paid, today=None):
+    if invoice['status'] != 'issued':
+        return {'draft': 'Brouillon', 'cancelled': 'Annulée'}[invoice['status']]
+    balance = money(invoice['total']) - money(paid)
+    if balance == 0:
+        return 'Réglée'
+    if invoice['due_on'] < (today or date.today()):
+        return 'En retard'
+    return 'Partiellement réglée' if paid else 'En attente de règlement'
+
+
+def summarize(rows):
+    keys = ('amount', 'received', 'remaining', 'clawback', 'disputed', 'regularization', 'to_invoice')
+    totals = {key: sum((money(r.get(key, 0)) for r in rows), Decimal('0')) for key in keys}
+    totals['net'] = totals['amount'] - totals['clawback'] + totals['regularization']
+    totals['ca'] = sum((money(r['ca']) for r in {r['revenue_id']: r for r in rows}.values()), Decimal('0'))
+    totals['clients'] = sum((r['amount'] for r in rows if r['category'] == 'clients'), Decimal('0'))
+    totals['team'] = sum((r['amount'] for r in rows if r['category'] == 'team'), Decimal('0'))
+    return totals
