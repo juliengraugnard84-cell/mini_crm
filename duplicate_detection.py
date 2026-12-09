@@ -34,6 +34,12 @@ def extended_name_matches(left, right):
 
 def match_reasons(candidate, existing):
     """Return matching nonempty criteria; partial matches warn, full matches block."""
+    candidate_energies = set(candidate.get('energies', [])) & {'gaz', 'electricite'}
+    existing_energies = set(existing.get('energies', [])) & {'gaz', 'electricite'}
+    # Separate, explicitly identified energy dossiers are legitimate siblings.
+    # Unknown or mixed energies retain the conservative matching rules below.
+    if candidate_energies and existing_energies and candidate_energies.isdisjoint(existing_energies):
+        return []
     names = {normalize_name(n) for n in candidate.get("names", [])} - {""}
     sirets = {normalize_reference(s) for s in candidate.get("sirets", [])} - {""}
     references = {normalize_reference(r) for r in candidate.get("references", [])} - {""}

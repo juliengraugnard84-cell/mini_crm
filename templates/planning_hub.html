@@ -45,6 +45,15 @@
     </section>
 
     <div id="planning-feedback" class="planning-feedback" hidden></div>
+    <section class="planning-panel my-3" aria-label="Export de l’agenda">
+        <h2 class="h5">Exporter vers Google Agenda ou Outlook</h2>
+        <p>Importez le fichier ICS dans votre calendrier. Cet export ponctuel inclut les rendez-vous, négociations et relances accessibles à votre compte sur la période choisie, indépendamment des filtres visuels. Il ne crée pas de synchronisation automatique.</p>
+        <form action="{{ url_for('export_planning_ics') }}" method="get" class="d-flex flex-wrap gap-3 align-items-end">
+            <label>Début inclus<input class="form-control" type="date" name="start" value="{{ current_year }}-01-01" required></label>
+            <label>Fin exclue<input class="form-control" type="date" name="end" value="{{ current_year + 1 }}-01-01" required></label>
+            <button class="btn btn-primary">Télécharger l’agenda (.ics)</button>
+        </form>
+    </section>
 
     <section class="planning-metrics">
         <article class="planning-stat-card">

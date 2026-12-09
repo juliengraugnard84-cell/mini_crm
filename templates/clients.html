@@ -54,7 +54,7 @@
 <div class="page-header crm-page-header-split">
     <div>
         <h1>Dossiers clients</h1>
-        <p class="text-muted mb-0">Retrouvez un dossier, suivez son statut ou créez une nouvelle fiche.</p>
+        <p class="text-muted mb-0">{{ clients_en_cours|length + clients_en_attente|length + clients_gagnes|length + clients_perdus|length }} dossier(s) {{ 'dans cette recherche' if q else 'dans le pipeline' }}. Un dossier = une fiche, distincte du groupe client. Deux fiches gaz et électricité comptent pour deux dossiers ; une fiche mixte compte pour un. Les dossiers chauds sont suivis séparément et exclus de ce total, comme sur l’accueil. Les groupes ci-dessous réunissent uniquement les dossiers gagnés ou perdus.</p>
     </div>
 
     <div class="crm-page-header-actions">
@@ -66,6 +66,8 @@
         </button>
     </div>
 </div>
+
+{% include 'pending_followups.html' %}
 
 <div id="newClientForm" class="collapse mb-4">
     <div class="card">

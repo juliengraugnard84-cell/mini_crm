@@ -2433,6 +2433,14 @@ def dashboard():
     conn = get_db()
     from dashboard_revenue import dashboard_revenue
     dashboard_ca = dashboard_revenue(conn, user, dashboard_year)
+    ensure_hot_followups_schema()
+    from client_activity import client_counts, overdue_pending
+    with conn.cursor() as cur:
+        scope = '' if user.get('role') == 'admin' else ' WHERE owner_id=%s'
+        cur.execute('SELECT status,dossier_category FROM crm_clients' + scope,
+                    () if user.get('role') == 'admin' else (user.get('id'),))
+        dossier_counts = client_counts(cur.fetchall())
+    pending_followups = overdue_pending(conn, user)
 
     role = user.get("role")
     user_id = user.get("id")
@@ -2608,7 +2616,7 @@ def dashboard():
             ca_mois_com = cur.fetchone()[0]
 
         commercial_stats = {
-            "nb_clients": nb_clients,
+            "nb_clients": dossier_counts['total'],
             "ca_total": ca_total_com,
             "ca_mois": ca_mois_com,
             "cotations_attente": 0,
@@ -2617,7 +2625,9 @@ def dashboard():
     return render_template(
         "dashboard.html",
         dashboard_ca=dashboard_ca,
-        total_clients=total_clients,
+        total_clients=dossier_counts['total'],
+        dossier_counts=dossier_counts,
+        pending_followups=pending_followups,
         total_ca=total_ca,
         total_docs=total_docs,
         last_clients=last_clients,
@@ -2625,7 +2635,7 @@ def dashboard():
         unread_cotations=unread_cotations,
         cotations_admin=cotations_admin,
         commercial_stats=commercial_stats,
-        pipeline=pipeline,
+        pipeline=dossier_counts,
         pipeline_en_cours=pipeline_en_cours,
         pipeline_en_attente=pipeline_en_attente,
         pipeline_gagnes=pipeline_gagnes,
@@ -4748,6 +4758,30 @@ def api_planning_events():
         }), 500
 
 
+@app.route('/planning/export.ics')
+@planning_required
+def export_planning_ics():
+    from flask import make_response
+    from calendar_export import calendar_ics
+    for field in ('start', 'end'):
+        if request.args.get(field) and not planning_request_date(request.args[field]):
+            abort(400)
+    start, end = planning_date_window()
+    if end <= start or (end-start).days > 3660:
+        abort(400)
+    source = make_response(api_planning_events())
+    if source.status_code != 200:
+        return source
+    data = source.get_json()
+    if not data or not data.get('success'):
+        abort(500)
+    response = make_response(calendar_ics(data['events']))
+    response.headers['Content-Type'] = 'text/calendar; charset=utf-8'
+    response.headers['Content-Disposition'] = 'attachment; filename="agenda-aleo.ics"'
+    response.headers['Cache-Control'] = 'private, no-store'
+    return response
+
+
 @app.route("/api/planning/events", methods=["POST"])
 @planning_required
 def create_planning_event():
@@ -5879,6 +5913,9 @@ def clients():
 
         rows = cur.fetchall()
 
+    from client_activity import overdue_pending
+    pending_followups = overdue_pending(conn, user)
+    followup_order = {row['id']: index for index, row in enumerate(pending_followups)}
     en_cours, en_attente, gagnes, perdus = [], [], [], []
 
     for r in rows:
@@ -5897,7 +5934,9 @@ def clients():
         else:
             en_cours.append(r)
 
-    group_rows = [row for row in rows if is_groupable(row.get('status')) and row.get('client_group_id')]
+    en_attente.sort(key=lambda row: (row['id'] not in followup_order, followup_order.get(row['id'], 0)))
+    group_rows = [row for row in rows if is_groupable(row.get('status')) and row.get('client_group_id')
+                  and (row.get('dossier_category') or '').strip().lower() != 'hot']
     if q and group_rows:
         # Search selects groups, but their counters include all accessible dossiers.
         with conn.cursor() as cur:
@@ -5913,6 +5952,7 @@ def clients():
             group_rows = cur.fetchall()
     return render_template(
         "clients.html",
+        pending_followups=pending_followups,
         client_groups=load_group_summaries(conn, group_rows),
         clients_en_cours=[row_to_obj(r) for r in en_cours],
         clients_en_attente=[row_to_obj(r) for r in en_attente],
@@ -6021,10 +6061,10 @@ def record_dossier_duplicates(conn, name, siret, client_id=None,
         """)
         dossiers = {r['id']: dict(r) for r in cur.fetchall()}
         for row in dossiers.values():
-            row.update(names=[row['name']], sirets=[row['siret']], references=[])
+            row.update(names=[row['name']], sirets=[row['siret']], references=[], energies=set())
         cur.execute("""
             SELECT q.client_id, q.entreprise_nom, q.siret, q.pdl_pce, q.pce,
-                   p.reference_code
+                   p.reference_code, q.energie_type, p.energy_type AS point_energy
             FROM cotations q JOIN crm_clients c ON c.id = q.client_id
             LEFT JOIN cotation_delivery_points p ON p.cotation_id = q.id
             WHERE LOWER(TRIM(COALESCE(c.status, ''))) IN
@@ -6035,7 +6075,15 @@ def record_dossier_duplicates(conn, name, siret, client_id=None,
             row['names'].append(q['entreprise_nom'])
             row['sirets'].append(q['siret'])
             row['references'].extend([q['pdl_pce'], q['pce'], q['reference_code']])
+            for energy in (q.get('energie_type'), q.get('point_energy')):
+                if energy in ('gaz', 'electricite'):
+                    row['energies'].add(energy)
+                elif energy in ('mixte','electricite_gaz','gaz_electricite','elec_gaz'):
+                    row['energies'].update(('gaz','electricite'))
         candidate = dict(names=[name], sirets=[siret], references=references or [])
+        # Use the saved dossier's energies, not an untrusted preflight field alone.
+        if client_id in dossiers:
+            candidate['energies'] = dossiers[client_id]['energies']
         if references is None and client_id in dossiers:
             candidate['references'] = dossiers[client_id]['references']
         matches = []

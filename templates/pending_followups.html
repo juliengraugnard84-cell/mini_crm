@@ -1,0 +1,8 @@
+{% if pending_followups %}
+<section class="crm-panel my-3" aria-labelledby="pending-followups-title">
+    <h2 id="pending-followups-title" class="h5">À relancer : {{ pending_followups|length }} dossier(s) en attente</h2>
+    <p>Sans mise à jour datée depuis au moins 14 jours, ou sans historique connu. À défaut de mise à jour, la date de création sert de repère. Une relance planifiée ne prouve pas qu’un contact a eu lieu. Liste sur l’ensemble de votre périmètre, indépendante de la recherche.</p>
+    <div class="table-responsive"><table class="table table-sm"><thead><tr><th>Dossier</th><th>Commercial</th><th>Dernière mise à jour</th><th>Jours sans activité</th><th>Prochaine mise à jour prévue</th></tr></thead>
+    <tbody>{% for r in pending_followups %}<tr><td><a href="{{ url_for('client_detail', client_id=r.id) }}">{{ r.name }}</a></td><td>{{ r.commercial or 'Non attribué' }}</td><td>{{ r.last_activity or 'Aucune enregistrée' }}</td><td>{{ r.inactive_days if r.inactive_days is not none else 'Date inconnue' }}</td><td>{{ r.next_activity or 'Non planifiée' }}</td></tr>{% endfor %}</tbody></table></div>
+</section>
+{% endif %}
