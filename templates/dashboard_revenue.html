@@ -1,0 +1,52 @@
+{% macro revenue_chart(model, title, chart_id) %}
+<figure class="mb-0">
+    <figcaption class="h5" id="{{ chart_id }}-title">{{ title }}</figcaption>
+    <div class="table-responsive">
+        <svg viewBox="0 0 800 260" role="img" aria-labelledby="{{ chart_id }}-title" style="width:100%;min-width:540px;display:block">
+            <desc>Évolution du chiffre d’affaires de janvier à décembre {{ dashboard_ca.year }}. Les valeurs sont détaillées dans les tableaux ci-dessous.</desc>
+            {% for tick in model.ticks %}
+            <line x1="90" y1="{{ tick.y }}" x2="750" y2="{{ tick.y }}" stroke="#dce3e9"/>
+            <text x="80" y="{{ tick.y + 4 }}" text-anchor="end" font-size="11" fill="#536574">{{ '%.0f'|format(tick.value) }} €</text>
+            {% endfor %}
+            {% for month in dashboard_ca.months %}<text x="{{ 90 + loop.index0 * 60 }}" y="247" text-anchor="middle" font-size="12" fill="#536574">{{ month[:3] }}</text>{% endfor %}
+            {% for line in model.lines %}
+            <polyline points="{{ line.path }}" fill="none" stroke="{{ line.color }}" stroke-width="3" stroke-linejoin="round"/>
+            {% for point in line.points %}<circle cx="{{ point.x }}" cy="{{ point.y }}" r="4" fill="{{ line.color }}"><title>{{ line.name }} · {{ point.month }} : {{ '%.2f'|format(point.value) }} EUR</title></circle>{% endfor %}
+            {% endfor %}
+        </svg>
+    </div>
+    <div class="d-flex flex-wrap gap-3 small mt-2">{% for line in model.lines %}<span><span style="color:{{ line.color }}" aria-hidden="true">●</span> {{ line.name }}</span>{% endfor %}</div>
+</figure>
+{% endmacro %}
+{% if dashboard_ca %}
+<section class="crm-panel" aria-labelledby="dashboard-ca-heading">
+    <div class="crm-panel-heading flex-wrap gap-3">
+        <div><span class="crm-panel-kicker">Chiffre d’affaires</span><h2 id="dashboard-ca-heading">{{ 'CA global et par commercial' if current_user.role=='admin' else 'Mon chiffre d’affaires' }} · {{ dashboard_ca.year }}</h2>
+        <p class="text-muted mb-0">Année civile · date de comptabilisation du CA · total : <strong>{{ '%.2f'|format(dashboard_ca.total) }} EUR</strong></p></div>
+        <form method="get" action="{{ url_for('dashboard') }}" class="d-flex align-items-end gap-2">
+            <div><label class="form-label" for="dashboard-ca-year">Année</label><input id="dashboard-ca-year" name="year" type="number" min="1" max="9999" class="form-control" value="{{ dashboard_ca.year }}" required style="max-width:120px"></div>
+            <button class="btn btn-primary">Afficher</button>
+        </form>
+    </div>
+    {{ revenue_chart(dashboard_ca.overall, 'Évolution mensuelle du CA', 'dashboard-ca-global') }}
+    {% if current_user.role=='admin' and dashboard_ca.people %}<div class="mt-4">{{ revenue_chart(dashboard_ca.comparison, 'Courbes de CA par commercial', 'dashboard-ca-commercials') }}</div>{% endif %}
+    {% if not dashboard_ca.people %}<p class="text-muted mt-3">Aucun chiffre d’affaires enregistré pour cette année.</p>{% endif %}
+    <h3 class="h5 mt-4">CA par mois</h3>
+    <div class="table-responsive"><table class="table table-sm align-middle">
+        <caption>Chiffre d’affaires mensuel {{ dashboard_ca.year }}, en euros.</caption>
+        <thead><tr><th scope="col">Mois</th><th scope="col" class="text-end">CA</th></tr></thead>
+        <tbody>{% for month in dashboard_ca.months %}<tr><th scope="row">{{ month }}</th><td class="text-end">{{ '%.2f'|format(dashboard_ca.monthly[loop.index0]) }} EUR</td></tr>{% endfor %}</tbody>
+        <tfoot><tr><th scope="row">Total annuel</th><td class="text-end fw-bold">{{ '%.2f'|format(dashboard_ca.total) }} EUR</td></tr></tfoot>
+    </table></div>
+    {% if current_user.role=='admin' %}
+    <h3 class="h5 mt-4">CA par commercial et par mois</h3>
+    <div class="table-responsive"><table class="table table-sm align-middle text-nowrap">
+        <caption>Répartition du CA {{ dashboard_ca.year }} par commercial, en euros.</caption>
+        <thead><tr><th scope="col">Commercial</th>{% for month in dashboard_ca.months %}<th scope="col" class="text-end">{{ month }}</th>{% endfor %}<th scope="col" class="text-end">Total annuel</th></tr></thead>
+        <tbody>{% for person in dashboard_ca.people %}<tr><th scope="row">{{ person.name }}</th>{% for value in person['values'] %}<td class="text-end">{{ '%.2f'|format(value) }}</td>{% endfor %}<td class="text-end fw-bold">{{ '%.2f'|format(person.total) }}</td></tr>{% else %}<tr><td colspan="14">Aucun CA enregistré.</td></tr>{% endfor %}</tbody>
+        <tfoot><tr><th scope="row">Total</th>{% for value in dashboard_ca.monthly %}<td class="text-end fw-bold">{{ '%.2f'|format(value) }}</td>{% endfor %}<td class="text-end fw-bold">{{ '%.2f'|format(dashboard_ca.total) }}</td></tr></tfoot>
+    </table></div>
+    {% endif %}
+    <a class="btn btn-outline-primary mt-2" href="{{ url_for('chiffre_affaire',year=dashboard_ca.year,month='') }}">Ouvrir le détail du chiffre d’affaires</a>
+</section>
+{% endif %}

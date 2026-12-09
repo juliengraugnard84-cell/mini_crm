@@ -2425,8 +2425,14 @@ from collections import defaultdict
 @login_required
 def dashboard():
 
-    conn = get_db()
     user = session.get("user") or {}
+    try:
+        dashboard_year, _ = finance_period({'year': request.args.get('year', date.today().year)}, date.today().year)
+    except ValueError:
+        abort(400)
+    conn = get_db()
+    from dashboard_revenue import dashboard_revenue
+    dashboard_ca = dashboard_revenue(conn, user, dashboard_year)
 
     role = user.get("role")
     user_id = user.get("id")
@@ -2610,6 +2616,7 @@ def dashboard():
 
     return render_template(
         "dashboard.html",
+        dashboard_ca=dashboard_ca,
         total_clients=total_clients,
         total_ca=total_ca,
         total_docs=total_docs,
