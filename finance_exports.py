@@ -100,3 +100,31 @@ def report(rows,fmt,filters):
         [f'Commissions nettes : {totals["net"]} € · reste à facturer : {totals["to_invoice"]} €',
          'Le CA ALEO est dédupliqué par revenu dans les totaux ; les lignes distinguent les bénéficiaires.'],landscape=True,
          logo=str(Path(__file__).parent/'static'/'branding'/'synergygroup-logo.png'))
+
+
+def billing_report(rows,fmt,filters):
+    """Use exactly the dashboard model; never issue or mark commissions as invoiced."""
+    selected=[r for r in rows if r['to_invoice']>0]
+    selected.sort(key=lambda r:(r['beneficiary'],r['category'],r['revenue_id']))
+    headers=['Émetteur','Rémunération','Client','Signature','Fournisseur','Partenaire','CA ALEO HT','Commission HT',
+             'Décommission HT','Régularisation HT','Encaissé HT','Reste à facturer HT','Facturation prévue','Paiement prévu']
+    fields=['beneficiary','category_label','client_name','signed_on','supplier_name','partner','ca','amount',
+            'clawback','regularization','received','to_invoice','billing_on','payable_on']
+    if fmt=='xlsx':
+        return spreadsheet(headers,[[r.get(f) for f in fields] for r in selected])
+    values=[(r['beneficiary']+' — '+r['category_label'],
+             r['client_name']+'\n'+str(r.get('supplier_name') or '')+' / '+str(r.get('partner') or ''),
+             r['signed_on'],f"{r['ca']:.2f} €",f"{r['clawback']:.2f} €",f"{r['to_invoice']:.2f} €") for r in selected]
+    total=sum((r['to_invoice'] for r in selected),Decimal(0))
+    return pdf_document('Appel à facturation — ALEO',
+        'Période : '+str(filters.get('start') or filters.get('year') or '')+
+        (' à '+str(filters['end']) if filters.get('end') else '')+
+        (' · mois '+str(filters['month']) if filters.get('month') else '')+
+        '\nÉmetteur(s) : '+(', '.join(sorted({r['beneficiary'] for r in selected})) or 'Aucune ligne à facturer')+
+        '\nDate de référence : '+{'accounting':'date du CA','signature':'signature du contrat','billing':'facturation prévue','payment':'paiement prévu'}.get(filters.get('basis','accounting'),'date du CA'),
+        ['Émetteur / rémunération','Client','Signature','CA ALEO HT','Décommission HT','À facturer HT'],values,
+        [f'Total restant à facturer : {total:.2f} € HT.',
+         'Le reste à facturer déduit les montants déjà réservés ou facturés, dont les acomptes. Les décommissions confirmées et régularisations sont prises en compte.',
+         'Le CA ALEO peut apparaître pour plusieurs bénéficiaires : ne pas additionner ces doublons.',
+         'Document préparatoire. Ne vaut ni facture, ni preuve de paiement.'],landscape=True,
+        logo=str(Path(__file__).parent/'static'/'branding'/'synergygroup-logo.png'))

@@ -34,20 +34,31 @@ def sync_entries(cur):
 def load_rows(cur, user, args, settings):
     start, end = period(args)
     view=args.get('view')
-    if view in ('forecast','billing'):
-        column='payable_on' if view=='forecast' else 'billing_on'
-        offset=settings['payment_offset'] if view=='forecast' else settings['billing_offset']
-        day=settings['payment_day'] if view=='forecast' else 1
+    basis=args.get('basis') or ('payment' if view=='forecast' else 'billing' if view=='billing' else 'accounting')
+    if basis not in ('accounting','signature','billing','payment'):
+        raise ValueError('Choisissez une date de référence valide.')
+    if basis in ('payment','billing'):
+        column='payable_on' if basis=='payment' else 'billing_on'
+        offset=settings['payment_offset'] if basis=='payment' else settings['billing_offset']
+        day=settings['payment_day'] if basis=='payment' else 1
         where=[f"COALESCE(c.{column}, (date_trunc('month',r.signed_on)+make_interval(months => %s,days => %s))::date) BETWEEN %s AND %s"]
         params=[offset,day-1,start,end]
     else:
-        where, params = ['COALESCE(r.signed_on,r.date) BETWEEN %s AND %s'], [start, end]
+        where, params = [('r.date' if basis=='accounting' else 'r.signed_on')+' BETWEEN %s AND %s'], [start, end]
     if user['role'] != 'admin':
         where += ["e.user_id=%s", "e.category='clients'"]
         params += [user['id']]
     elif args.get('view') == 'mine':
         where += ['e.user_id=%s']
         params += [user['id']]
+    if user['role']=='admin' and args.get('beneficiary'):
+        where += ['e.user_id=%s']
+        params += [int(args['beneficiary'])]
+    if args.get('category'):
+        if args['category'] not in CATEGORIES:
+            raise ValueError('Type de rémunération invalide.')
+        where += ['e.category=%s']
+        params += [args['category']]
     for field, column in [('commercial', 'r.commercial'), ('supplier', 'r.supplier_name'),
                           ('partner', "COALESCE(c.partner,r.revenue_source)"), ('energy', 'r.energy_type')]:
         if args.get(field):
@@ -143,12 +154,28 @@ def register_finance(crm):
             cur.execute('SELECT * FROM finance_settings WHERE id=1')
             settings = dict(cur.fetchone())
             rows = load_rows(cur, session['user'], request.args, settings)
+            beneficiaries=[]
+            if session['user']['role']=='admin':
+                cur.execute("SELECT id,username,role FROM users WHERE role IN ('admin','commercial') ORDER BY role,username")
+                beneficiaries=[dict(r) for r in cur.fetchall()]
             where, params = ('', ()) if session['user']['role'] == 'admin' else ('WHERE i.user_id=%s', (session['user']['id'],))
+            first,last=period(request.args)
+            where += (' AND ' if where else 'WHERE ')+'i.issued_on BETWEEN %s AND %s'
+            params=(*params,first,last)
+            if session['user']['role']=='admin' and request.args.get('beneficiary'):
+                where+=' AND i.user_id=%s'
+                params=(*params,int(request.args['beneficiary']))
             cur.execute('''SELECT i.*,u.username,COALESCE(p.paid,0) paid FROM finance_invoices i
                 JOIN users u ON u.id=i.user_id LEFT JOIN
                 (SELECT invoice_id,sum(amount) paid FROM finance_payments GROUP BY invoice_id) p ON p.invoice_id=i.id
                 ''' + where + ' ORDER BY i.id DESC', params)
             invoices = [dict(r) for r in cur.fetchall()]
+            cur.execute('''SELECT a.*,r.dossier,r.commercial,r.supplier_name,r.signed_on,e.amount initial,
+                COALESCE(c.partner,r.revenue_source) partner FROM finance_adjustments a
+                JOIN finance_entries e ON e.id=a.entry_id JOIN revenus r ON r.id=e.revenue_id
+                LEFT JOIN finance_contracts c ON c.revenue_id=r.id
+                WHERE a.entry_id=ANY(%s) ORDER BY a.effective_on,a.id''',([r['id'] for r in rows],))
+            adjustments=[dict(r) for r in cur.fetchall()]
             cur.execute('SELECT count(*) n FROM revenus r WHERE NOT EXISTS (SELECT 1 FROM finance_entries e WHERE e.revenue_id=r.id AND e.category=\'clients\')')
             missing = cur.fetchone()['n'] if session['user']['role'] == 'admin' else 0
         for inv in invoices:
@@ -161,7 +188,9 @@ def register_finance(crm):
         ranking = sorted([(name, summarize(items), len({r['revenue_id'] for r in items})) for name, items in people.items()], key=lambda p:p[1]['ca'], reverse=True)
         return render_template('finance.html', rows=rows, totals=summarize(rows), invoices=invoices,
             ranking=ranking, months=[(m,summarize(items)) for m,items in sorted(months.items())],
-            year=date.today().year, categories=CATEGORIES, statuses=ADJUSTMENTS, missing=missing,view_links=view_links)
+            year=date.today().year, categories=CATEGORIES, statuses=ADJUSTMENTS, missing=missing,view_links=view_links,
+            beneficiaries=beneficiaries, adjustments=adjustments, personal=summarize([r for r in rows if r['user_id']==session['user']['id']]),
+            selected_basis=request.args.get('basis') or ('payment' if request.args.get('view')=='forecast' else 'billing' if request.args.get('view')=='billing' else 'accounting'))
 
     @bp.route('/sync', methods=['POST'])
     @guarded(admin=True)
@@ -221,7 +250,7 @@ def register_finance(crm):
                 VALUES(%s,%s,%s,%s,%s,%s,%s,%s)''', (row['id'],kind,amount,status,date.fromisoformat(request.form['effective_on']),
                 reason,request.form.get('evidence_key'),request.form.get('comments')))
         conn.commit()
-        return redirect(url_for('finance.adjustments'))
+        return redirect(url_for('finance.home', _anchor='decommissions'))
 
     @bp.route('/adjustments')
     @guarded()
@@ -253,7 +282,7 @@ def register_finance(crm):
                 raise ValueError('Créez une nouvelle écriture pour rétablir une décommission annulée.')
             cur.execute('UPDATE finance_adjustments SET status=%s WHERE id=%s', (status,adjustment_id))
         conn.commit()
-        return redirect(url_for('finance.adjustments'))
+        return redirect(url_for('finance.home', _anchor='decommissions'))
 
     @bp.route('/settings', methods=['GET','POST'])
     @guarded()
@@ -471,8 +500,12 @@ def register_finance(crm):
         with crm.get_db().cursor() as cur:
             cur.execute('SELECT * FROM finance_settings WHERE id=1')
             rows = load_rows(cur,session['user'],request.args,dict(cur.fetchone()))
-        from finance_exports import report
-        response = send_file(report(rows,fmt,dict(request.args)),as_attachment=True,download_name='synergy-finances.'+fmt,
+        from finance_exports import report, billing_report
+        billing=request.args.get('document')=='billing'
+        if request.args.get('document','') not in ('','billing'):
+            abort(400)
+        builder=billing_report if billing else report
+        response = send_file(builder(rows,fmt,dict(request.args)),as_attachment=True,download_name=('appel-facturation' if billing else 'synergy-finances')+'.'+fmt,
             mimetype='application/pdf' if fmt=='pdf' else 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
         response.headers['Cache-Control']='private, no-store'
         return response

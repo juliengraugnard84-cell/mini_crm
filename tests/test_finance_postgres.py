@@ -106,6 +106,42 @@ class FinancePostgresTests(unittest.TestCase):
         self.assertNotIn(b'Client test',self.client.get('/finance/?year=2026&supplier=Other').data)
         self.assertEqual(self.client.get('/finance/?year=oops').status_code,400)
 
+    def test_unified_hub_admin_beneficiary_and_export_scope(self):
+        # Admin's team commission belongs to admin even though Julien signed the dossier.
+        response=self.client.get('/finance/?year=2026&beneficiary=1')
+        self.assertEqual(response.status_code,200)
+        self.assertIn(b'65.00',response.data)
+        self.assertNotIn(b'195.00',response.data)
+        self.assertIn(b'Exporter PDF',response.data)
+        self.assertIn(b'Exporter Excel',response.data)
+        from zipfile import ZipFile
+        from io import BytesIO
+        export=self.client.get('/finance/export/xlsx?year=2026&beneficiary=1&document=billing')
+        self.assertEqual(export.status_code,200)
+        with ZipFile(BytesIO(export.data)) as archive:
+            sheet=archive.read('xl/worksheets/sheet1.xml').decode('utf-8')
+        self.assertIn('Commissions dossiers commerciaux',sheet)
+        self.assertNotIn('Dossiers clients',sheet)
+        self.assertIn('<v>65.00</v>',sheet)
+        self.assertEqual(self.scalar('SELECT count(*) FROM finance_invoices'),0)
+        self.login(2,'Julien','commercial')
+        response=self.client.get('/finance/?year=2026&beneficiary=1')
+        self.assertIn(b'195.00',response.data)
+        self.assertNotIn(b'65.00',response.data)
+
+    def test_hub_invoice_tab_and_date_basis(self):
+        self.create()
+        response=self.client.get('/finance/?year=2026&view=invoices&beneficiary=2')
+        self.assertEqual(response.status_code,200)
+        self.assertIn(b'Brouillon #1',response.data)
+        self.assertIn(b'Choix</th>',response.data)
+        self.assertNotIn(b'nav-tabs',response.data)
+        response=self.client.get('/finance/?year=2026&view=invoices&beneficiary=1')
+        self.assertNotIn(b'Brouillon #1',response.data)
+        # Billing in October, signature and accounting in September.
+        self.assertIn(b'Client test',self.client.get('/finance/?year=2026&month=10&basis=billing').data)
+        self.assertNotIn(b'Client test',self.client.get('/finance/?year=2026&month=10&basis=accounting').data)
+
     def test_deposit_balance_partial_payment_and_double_billing(self):
         self.assertIn('/invoices/1',self.create('deposit',deposit_amount='50').location)
         self.post('/invoices/1/issue')

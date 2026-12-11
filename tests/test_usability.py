@@ -25,14 +25,16 @@ class UsabilityTests(unittest.TestCase):
         self.assertNotIn('Mes cotations', html)
         self.assertIn('href="/admin/commissions"', html)
         self.assertIn('aria-current="page"', html)
-        self.assertIn('href="/commissions/releves"', html)
+        self.assertEqual(html.count('href="/finance/"'), 1)
+        self.assertNotIn('href="/commissions/releves"', html)
+        self.assertNotIn('href="/chiffre-affaire"', html)
 
     def test_commercial_navigation_does_not_expose_admin_pages(self):
         with crm.app.test_request_context('/commissions'):
             html = crm.app.jinja_env.get_template('navigation.html').render(**self.context('commercial'))
         self.assertNotIn('href="/admin/', html)
         self.assertNotIn('Taux de commission', html)
-        self.assertIn('Relevés et facturation', html)
+        self.assertIn('CA &amp; Facturation', html)
 
     def test_status_controls_are_not_nested_in_navigation_links(self):
         class Parser(HTMLParser):

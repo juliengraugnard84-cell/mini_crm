@@ -1,0 +1,33 @@
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div><h1>CA &amp; Facturation</h1><p class="text-muted mb-0">Consulter vos revenus, préparer la facturation et exporter en PDF ou Excel.</p></div>
+    <details><summary class="btn btn-outline-secondary">Réglages et outils</summary><div class="card p-3 mt-2 d-grid gap-2">
+        <a href="{{ url_for('finance.settings') }}">Coordonnées de facturation et échéances</a>
+        <a href="{{ url_for('chiffre_affaire') }}">Saisir ou compléter le CA d’un dossier</a>
+        {% if current_user.role=='admin' %}<a href="{{ url_for('commission_settings') }}">Taux de commission</a><a href="{{ url_for('finance.audit') }}">Historique des corrections</a>{% endif %}
+    </div></details>
+</div>
+
+<form class="card card-body mb-4" method="get" action="{{ url_for('finance.home') }}">
+
+    <div class="row g-3 align-items-end">
+        <label class="col-md-2">Année<input class="form-control" type="number" min="1" max="9999" name="year" value="{{ request.args.get('year',year) }}" required></label>
+        <label class="col-md-3">Mois<select class="form-select" name="month"><option value="">Toute l’année</option>{% for label in ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'] %}<option value="{{ loop.index }}" {{ 'selected' if request.args.get('month')==loop.index|string }}>{{ label }}</option>{% endfor %}</select></label>
+        {% if current_user.role=='admin' %}<label class="col-md-4">Émetteur / bénéficiaire<select class="form-select" name="beneficiary"><option value="">Tous les commerciaux et l’admin</option>{% for person in beneficiaries %}<option value="{{ person.id }}" {{ 'selected' if request.args.get('beneficiary')==person.id|string }}>{{ person.username }}{{ ' — compte admin' if person.role=='admin' else '' }}</option>{% endfor %}</select></label>{% endif %}
+        <div class="col-md-3"><button class="btn btn-primary">Afficher</button> <a class="btn btn-link" href="{{ url_for('finance.home') }}">Réinitialiser</a></div>
+    </div>
+    <details class="mt-3" {% if request.args.get('start') or request.args.get('end') or request.args.get('supplier') or request.args.get('partner') or request.args.get('commercial') or request.args.get('category') or request.args.get('energy') or request.args.get('invoice_status') or request.args.get('payment_status') %}open{% endif %}>
+        <summary>Plus de filtres et période personnalisée</summary>
+        <p class="small text-muted mt-2">Les dates personnalisées remplacent les limites année / mois correspondantes. Le même périmètre est utilisé pour le tableau et les exports.</p>
+        <div class="row g-3">
+        {% for field,label,kind in [('start','Du','date'),('end','Au (inclus)','date'),('supplier','Fournisseur','text'),('partner','Partenaire','text')] %}<label class="col-md-3">{{ label }}<input class="form-control" name="{{ field }}" type="{{ kind }}" value="{{ request.args.get(field,'') }}"></label>{% endfor %}
+        <label class="col-md-4">Date de référence<select class="form-select" name="basis">{% for value,label in [('accounting','Date du CA — comme sur l’accueil'),('signature','Signature du contrat'),('billing','Facturation prévue'),('payment','Paiement prévu')] %}<option value="{{ value }}" {{ 'selected' if selected_basis==value }}>{{ label }}</option>{% endfor %}</select></label>
+        {% if current_user.role=='admin' %}<label class="col-md-4">Commercial du dossier<input class="form-control" name="commercial" value="{{ request.args.get('commercial','') }}"></label><label class="col-md-4">Type de rémunération<select class="form-select" name="category"><option value="">Les deux sources</option>{% for key,label in categories.items() %}<option value="{{ key }}" {{ 'selected' if request.args.get('category')==key }}>{{ label }}</option>{% endfor %}</select></label>{% endif %}
+        {% for field,label,choices in [('energy','Énergie',[('','Toutes'),('gaz','Gaz'),('electricite','Électricité'),('electricite_gaz','Gaz et électricité')]),('invoice_status','Facturation',[('','Toutes'),('to_invoice','À facturer'),('draft','Brouillon'),('invoiced','Facturée')]),('payment_status','Paiement',[('','Tous'),('pending','En attente'),('partial','Partiel'),('paid','Payé'),('late','En retard')])] %}<label class="col-md-4">{{ label }}<select class="form-select" name="{{ field }}">{% for value,text in choices %}<option value="{{ value }}" {{ 'selected' if request.args.get(field,'')==value }}>{{ text }}</option>{% endfor %}</select></label>{% endfor %}
+        </div>
+    </details>
+    <div class="d-flex flex-wrap gap-2 mt-4 align-items-end">
+        <label>Document à exporter<select name="document" class="form-select"><option value="" {{ 'selected' if request.args.get('document','')!='billing' }}>Synthèse du CA et des commissions</option><option value="billing" {{ 'selected' if request.args.get('document')=='billing' }}>Appel à facturation — reste à facturer</option></select></label>
+        <button class="btn btn-outline-primary" formaction="{{ url_for('finance.export',fmt='pdf') }}">Exporter PDF</button>
+        <button class="btn btn-outline-success" formaction="{{ url_for('finance.export',fmt='xlsx') }}">Exporter Excel</button>
+    </div><p class="small text-muted mt-2 mb-0">Les exports reprennent vos filtres. Un appel à facturation prépare les montants à facturer sans créer de facture.</p>
+</form>
