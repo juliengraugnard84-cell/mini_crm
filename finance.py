@@ -106,7 +106,8 @@ def load_rows(cur, user, args, settings):
         if row['remaining'] > 0 and due and row['payable_on'] < date.today():
             row['payment_status'] = 'late'
         row['category_label'] = CATEGORIES[row['category']]
-    return [r for r in rows if all(not args.get(k) or args[k] == r[k] for k in ('invoice_status','payment_status'))]
+    return [r for r in rows if all(not args.get(k) or args[k] == r[k] for k in ('invoice_status','payment_status'))
+            and (args.get('pending_billing')!='1' or r['to_invoice']>0)]
 
 
 def register_finance(crm):
@@ -186,10 +187,31 @@ def register_finance(crm):
             people[row['commercial']].append(row)
             months[str(row['payable_on'])[:7] if row['payable_on'] else 'Non daté'].append(row)
         ranking = sorted([(name, summarize(items), len({r['revenue_id'] for r in items})) for name, items in people.items()], key=lambda p:p[1]['ca'], reverse=True)
+        filters=dict(request.args)
+        filters.setdefault('year',str(date.today().year))
+        billing_filters={k:v for k,v in filters.items() if k not in ('view','invoice_status','payment_status','category')}
+        billing_filters.update(pending_billing='1',document='billing',
+            beneficiary=(request.args.get('beneficiary') or str(session['user']['id'])) if session['user']['role']=='admin' else str(session['user']['id']))
+        export_filters=dict(filters)
+        if filters.get('pending_billing')=='1':
+            export_filters['document']='billing'
+        else:
+            export_filters.pop('document',None)
+        active_filters=[label for key,label in [('start','Date de début'),('end','Date de fin'),('supplier','Fournisseur'),
+            ('partner','Partenaire'),('commercial','Commercial du dossier'),('category','Rémunération'),
+            ('energy','Énergie'),('invoice_status','Facturation'),('payment_status','Paiement')]
+            if request.args.get(key)]
+        selected_person=next((p['username'] for p in beneficiaries if str(p['id'])==request.args.get('beneficiary')), 'Toute l’équipe')
+        if session['user']['role']!='admin':
+            selected_person='Mes commissions'
         return render_template('finance.html', rows=rows, totals=summarize(rows), invoices=invoices,
             ranking=ranking, months=[(m,summarize(items)) for m,items in sorted(months.items())],
             year=date.today().year, categories=CATEGORIES, statuses=ADJUSTMENTS, missing=missing,view_links=view_links,
             beneficiaries=beneficiaries, adjustments=adjustments, personal=summarize([r for r in rows if r['user_id']==session['user']['id']]),
+            billing_url=url_for('finance.home',**billing_filters),
+            export_pdf=url_for('finance.export',fmt='pdf',**export_filters),
+            export_excel=url_for('finance.export',fmt='xlsx',**export_filters),
+            active_filters=active_filters,selected_person=selected_person,first=first,last=last,today=date.today(),
             selected_basis=request.args.get('basis') or ('payment' if request.args.get('view')=='forecast' else 'billing' if request.args.get('view')=='billing' else 'accounting'))
 
     @bp.route('/sync', methods=['POST'])

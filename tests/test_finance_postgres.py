@@ -126,7 +126,7 @@ class FinancePostgresTests(unittest.TestCase):
         self.assertEqual(self.scalar('SELECT count(*) FROM finance_invoices'),0)
         self.login(2,'Julien','commercial')
         response=self.client.get('/finance/?year=2026&beneficiary=1')
-        self.assertIn(b'195.00',response.data)
+        self.assertIn(b'195,00',response.data)
         self.assertNotIn(b'65.00',response.data)
 
     def test_hub_invoice_tab_and_date_basis(self):
@@ -134,13 +134,38 @@ class FinancePostgresTests(unittest.TestCase):
         response=self.client.get('/finance/?year=2026&view=invoices&beneficiary=2')
         self.assertEqual(response.status_code,200)
         self.assertIn(b'Brouillon #1',response.data)
-        self.assertIn(b'Choix</th>',response.data)
+        self.assertIn(b'Commission HT</th>',response.data)
         self.assertNotIn(b'nav-tabs',response.data)
         response=self.client.get('/finance/?year=2026&view=invoices&beneficiary=1')
         self.assertNotIn(b'Brouillon #1',response.data)
         # Billing in October, signature and accounting in September.
         self.assertIn(b'Client test',self.client.get('/finance/?year=2026&month=10&basis=billing').data)
         self.assertNotIn(b'Client test',self.client.get('/finance/?year=2026&month=10&basis=accounting').data)
+
+    def test_simple_billing_action_excludes_reserved_and_keeps_scope(self):
+        from urllib.parse import urlparse, parse_qs
+        from html.parser import HTMLParser
+        class Links(HTMLParser):
+            links=[]
+            def handle_starttag(self,tag,attrs):
+                if tag=='a':
+                    self.links.append(dict(attrs).get('href',''))
+        page=self.client.get('/finance/?year=2026&month=9&beneficiary=2')
+        parser=Links()
+        parser.feed(page.get_data(as_text=True))
+        action=next(link for link in parser.links if 'pending_billing=1' in link and '/export/' not in link)
+        params=parse_qs(urlparse(action).query)
+        self.assertEqual(params['beneficiary'],['2'])
+        self.assertEqual(params['month'],['9'])
+        ready=self.client.get(action)
+        self.assertIn(b'finance-select-all',ready.data)
+        self.assertIn(b'195,00',ready.data)
+        self.assertNotIn(b'65,00',ready.data)
+        self.create()
+        ready=self.client.get(action)
+        self.assertNotIn(b'finance-select-all',ready.data)
+        self.assertIn('Aucun montant à facturer',ready.get_data(as_text=True))
+        self.assertEqual(self.scalar('SELECT count(*) FROM finance_invoices'),1)
 
     def test_deposit_balance_partial_payment_and_double_billing(self):
         self.assertIn('/invoices/1',self.create('deposit',deposit_amount='50').location)
