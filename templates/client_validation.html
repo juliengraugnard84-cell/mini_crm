@@ -19,12 +19,12 @@
         <form method="post" action="{{ url_for('validate_client_revenue', client_id=client.id) }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <div class="mb-3">
-                <label class="form-label" for="revenue-amount">Somme initiale avant retenue fournisseur (€)</label>
+                <label class="form-label" for="revenue-amount">Montant communiqué par le prestataire (€)</label>
                 <input id="revenue-amount" class="form-control form-control-lg" type="text" inputmode="decimal" name="montant" value="{{ amount_text }}" placeholder="Ex. : 1 250,00" required autofocus>
             </div>
             {% include 'revenue_source_field.html' %}
             {% if current_user and current_user.role in ['admin', 'commercial'] %}
-            <div id="revenue-preview" data-show-commission="{{ 'true' if current_user.role == 'admin' else 'false' }}" class="alert alert-info" aria-live="polite" data-retention-ade="35" data-retention-direct="50" data-ade="{{ client.commission_rate if current_user.role == 'admin' and client.commission_rate is defined and client.commission_rate is not none else '' }}" data-direct="{{ client.direct_commission_rate if current_user.role == 'admin' and client.direct_commission_rate is defined and client.direct_commission_rate is not none else '' }}">Saisissez la somme initiale et choisissez l'origine pour voir le calcul.</div>
+            <div id="revenue-preview" data-show-commission="{{ 'true' if current_user.role == 'admin' else 'false' }}" class="alert alert-info" aria-live="polite" data-retention-ade="35" data-retention-direct="0" data-ade="{{ client.commission_rate if current_user.role == 'admin' and client.commission_rate is defined and client.commission_rate is not none else '' }}" data-direct="{{ client.direct_commission_rate if current_user.role == 'admin' and client.direct_commission_rate is defined and client.direct_commission_rate is not none else '' }}">Saisissez la somme initiale et choisissez l'origine pour voir le calcul.</div>
             {% endif %}
             <div class="mb-4">
                 <label class="form-label" for="revenue-date">Date du CA (mois du tableau)</label>
@@ -38,5 +38,5 @@
         <a class="btn btn-link mt-3" href="{{ url_for('client_detail', client_id=client.id) }}">Retour au dossier</a>
     </div></div>
 </div>
-{% if current_user and current_user.role in ['admin', 'commercial'] %}<script src="{{ url_for('static', filename='revenue_preview.js') }}"></script>{% endif %}
+{% if current_user and current_user.role in ['admin', 'commercial'] %}<script src="{{ url_for('static', filename='revenue_preview.js') }}?v=2"></script>{% endif %}
 {% endblock %}

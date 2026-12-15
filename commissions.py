@@ -2,7 +2,7 @@
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from datetime import date
 
-SOURCE_RATES = {'ade': Decimal('35'), 'direct': Decimal('50')}
+SOURCE_RATES = {'ade': Decimal('35'), 'direct': Decimal('0')}
 
 
 def finance_period(args, default_year, default_month=None):

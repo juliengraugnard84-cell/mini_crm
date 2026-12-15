@@ -1,4 +1,22 @@
 .finance-workspace{max-width:1280px;margin:0 auto;color:#183541}
+.ca-summary{margin:16px 0 22px;background:#fff;border:1px solid #dae4eb;border-radius:14px;overflow:hidden}
+.ca-summary header,.ca-exports{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.ca-summary header{padding:16px 20px}
+.ca-summary h2{font-size:19px;margin:0 0 4px;color:#183541}
+.ca-summary p{margin:0;color:#586b79;font-size:13px}
+.ca-scroll{overflow:auto}
+.ca-summary table{width:100%;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums;border-collapse:separate;border-spacing:0}
+.ca-summary :is(th,td){padding:8px 16px;text-align:right;border-top:1px solid #e8eef2;background:#fff}
+.ca-summary tr>:first-child{text-align:left;position:sticky;left:0;z-index:1}
+.ca-summary thead th{background:#f1f5f9;color:#435568;font-size:13px}
+.ca-summary tbody tr>:last-child{background:#f1f8f7;font-weight:700;color:#116257}
+.ca-summary tfoot :is(th,td){background:#173c52;color:white;font-weight:700;padding-block:12px}
+.ca-summary tbody tr:hover>*{background:#edf5fc}
+.ca-summary tbody a{color:#185687;text-underline-offset:3px}
+.finance-workspace .finance-heading{margin-bottom:14px}
+.finance-workspace .finance-filters{padding:14px 18px}
+.finance-workspace .finance-filter-row label{gap:4px}
+.finance-workspace .finance-context{padding:8px 0 0}
 .finance-heading{display:flex;justify-content:space-between;align-items:center;gap:24px;margin:8px 0 24px}
 .finance-heading h1{font-size:30px;margin:0 0 8px;letter-spacing:-.6px}
 .finance-heading p{margin:0;color:#62757d}

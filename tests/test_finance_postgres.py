@@ -97,6 +97,22 @@ class FinancePostgresTests(unittest.TestCase):
             cur.execute(query,params)
             return cur.fetchone()[0]
 
+    def test_monthly_report_to_individual_billing(self):
+        import re
+        from html import unescape
+        page = self.client.get('/finance/?year=2026').get_data(as_text=True)
+        matrix = page.split('id="ca-by-month">')[1].split('</section>')[0]
+        self.assertIn('Julien', matrix)
+        self.assertEqual(matrix.count('650,00'), 4)  # signer + total, September + footer
+        link = re.search(r'href="([^"]+)">Septembre</a>', matrix)
+        month = self.client.get(unescape(link[1])).get_data(as_text=True)
+        shares = month.split('id="ca-shares">')[1].split('</section>')[0]
+        self.assertIn('260,00', shares)
+        action = re.search(r'href="([^"]+)" aria-label="Préparer la facturation de Julien', shares)
+        invoice = self.client.get(unescape(action[1])).get_data(as_text=True)
+        self.assertIn('195,00', invoice)
+        self.assertNotIn('65,00', invoice)
+
     def test_screens_exports_and_filters(self):
         for path in ('/?year=2026','/?year=2026&view=forecast','/?year=2026&view=billing','/?year=2026&view=team',
                      '/settings','/adjustments','/audit','/export/pdf?year=2026','/export/xlsx?year=2026'):

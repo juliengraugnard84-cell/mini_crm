@@ -47,6 +47,6 @@
         <tfoot><tr><th scope="row">Total</th>{% for value in dashboard_ca.monthly %}<td class="text-end fw-bold">{{ '%.2f'|format(value) }}</td>{% endfor %}<td class="text-end fw-bold">{{ '%.2f'|format(dashboard_ca.total) }}</td></tr></tfoot>
     </table></div>
     {% endif %}
-    <a class="btn btn-outline-primary mt-2" href="{{ url_for('chiffre_affaire',year=dashboard_ca.year,month='') }}">Ouvrir le détail du chiffre d’affaires</a>
+    <a class="btn btn-outline-primary mt-2" href="{{ url_for('finance.home',year=dashboard_ca.year,month='') }}">Ouvrir le détail du chiffre d’affaires</a>
 </section>
 {% endif %}

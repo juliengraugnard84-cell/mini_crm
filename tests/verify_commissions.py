@@ -42,14 +42,14 @@ try:
         assert revenue['montant'] == 650
         insert_revenue(cur, date(2026, 11, 19), 'Alice', 'Test', 1, Decimal('1000'), 'direct')
         cur.execute('SELECT * FROM revenus ORDER BY id DESC LIMIT 1')
-        assert commission_values(cur.fetchone()) == (Decimal('100'), Decimal('400'))
+        assert commission_values(cur.fetchone()) == (Decimal('200'), Decimal('800'))
         cur.execute("INSERT INTO users(username,role,commission_rate,direct_commission_rate) VALUES ('Bob','commercial',10,50)")
         insert_revenue(cur, date(2026, 11, 19), 'Bob', 'Test', 1, Decimal('1000'), 'ade')
         cur.execute('SELECT * FROM revenus ORDER BY id DESC LIMIT 1')
         assert commission_values(cur.fetchone()) == (Decimal('65'), Decimal('585'))
         insert_revenue(cur, date(2026, 11, 19), 'Bob', 'Test', 1, Decimal('1000'), 'direct')
         cur.execute('SELECT * FROM revenus ORDER BY id DESC LIMIT 1')
-        assert commission_values(cur.fetchone()) == (Decimal('250'), Decimal('250'))
+        assert commission_values(cur.fetchone()) == (Decimal('500'), Decimal('500'))
     conn.commit()
     with crm.app.test_request_context('/commissions?year=2026&month=11'):
         crm.session['user'] = dict(id=1, role='admin', username='admin')
@@ -76,7 +76,7 @@ try:
         crm.session['user'] = dict(id=1, role='commercial', username='Alice')
         with patch.object(crm, 'get_db', return_value=conn), patch.object(crm, 'render_template', side_effect=render):
             html = crm.commission_statements()
-            assert '195.00 EUR' in html and '17/11/2026' in html and '01/01/2027' in html
+            assert '195.00 EUR' in html and '17/11/2026' in html and '05/01/2027' in html
             assert 'Fournisseur test' in html and 'Gaz' in html and 'Bob' not in html
     with crm.app.test_request_context('/admin/commissions/revenus/1/reglement', method='POST', data={
             'payment_status': 'paid', 'invoiced_on': '2020-01-01', 'paid_on': '2020-01-02',

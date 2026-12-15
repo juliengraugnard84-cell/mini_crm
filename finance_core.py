@@ -1,5 +1,6 @@
 """Financial rules shared by UI, invoices and exports. All amounts are Decimal."""
 from calendar import monthrange
+from collections import defaultdict
 from datetime import date
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
@@ -73,3 +74,34 @@ def summarize(rows):
     totals['clients'] = sum((r['amount'] for r in rows if r['category'] == 'clients'), Decimal('0'))
     totals['team'] = sum((r['amount'] for r in rows if r['category'] == 'team'), Decimal('0'))
     return totals
+
+
+def monthly_overview(rows, first, last, basis, sellers=()):
+    """Attribute CA once to the signer, and commissions to their actual recipients."""
+    field = {'accounting': 'date', 'signature': 'signed_on',
+             'billing': 'billing_on', 'payment': 'payable_on'}[basis]
+    names = set(sellers)
+    amounts = defaultdict(lambda: defaultdict(Decimal))
+    recipients = defaultdict(list)
+    seen = set()
+    for row in rows:
+        recipients[row['beneficiary']].append(row)
+        if row['revenue_id'] in seen:
+            continue
+        seen.add(row['revenue_id'])
+        name = row['commercial'] or 'Non attribué'
+        names.add(name)
+        day = row[field]
+        amounts[day.year, day.month][name] += money(row['ca'])
+    names = sorted(names, key=str.casefold)
+    months = []
+    totals = [Decimal(0)] * len(names)
+    for year in range(first.year, last.year + 1):
+        for month in range(first.month if year == first.year else 1,
+                           (last.month if year == last.year else 12) + 1):
+            cells = [amounts[year, month][name] for name in names]
+            totals = [a + b for a, b in zip(totals, cells)]
+            months.append(dict(year=year, month=month, cells=cells, total=sum(cells)))
+    return dict(names=names, months=months, totals=totals, total=sum(totals),
+                recipients=[(name, summarize(items)) for name, items in
+                            sorted(recipients.items(), key=lambda pair: pair[0].casefold())])

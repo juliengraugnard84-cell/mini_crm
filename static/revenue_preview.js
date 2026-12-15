@@ -7,7 +7,7 @@
     function update() {
         const value = amount.value.replace(/[\s\u202f\u00a0]/g, '').replace(',', '.');
         const percent = Number(source.value === 'ade' ? preview.dataset.retentionAde : source.value === 'direct' ? preview.dataset.retentionDirect : 0);
-        if (!/^\d+(\.\d{1,2})?$/.test(value) || !percent || Number(value) <= 0) {
+        if (!/^\d+(\.\d{1,2})?$/.test(value) || !['ade', 'direct'].includes(source.value) || !Number.isInteger(percent) || Number(value) <= 0) {
             preview.textContent = "Saisissez la somme initiale et choisissez l'origine pour voir le calcul.";
             return;
         }

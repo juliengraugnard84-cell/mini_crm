@@ -1,22 +1,22 @@
 {% extends 'base.html' %}
 {% block title %}Chiffre d’affaires et facturation{% endblock %}
-{% macro euro(value) %}{{ ('%.2f'|format(value)).replace('.', ',') }} €{% endmacro %}
+{% macro euro(value) %}{{ '{:,.2f}'.format(value).replace(',', ' ').replace('.', ',') }} €{% endmacro %}
 {% block content %}
-<link rel="stylesheet" href="{{ url_for('static',filename='finance_workspace.css') }}?v=1">
+<link rel="stylesheet" href="{{ url_for('static',filename='finance_workspace.css') }}?v=2">
 {% set preparing=request.args.get('pending_billing')=='1' %}
 <div class="finance-workspace">
 {% include 'finance_hub_header.html' %}
-<div class="finance-metrics">
-    <div class="finance-metric"><span>CA généré pour ALEO</span><strong>{{ euro(totals.ca) }}</strong><small>Chaque dossier est compté une seule fois.</small></div>
-    <div class="finance-metric"><span>Commissions nettes</span><strong>{{ euro(totals.net) }}</strong><small>Après décommissions et régularisations.</small></div>
-    <div class="finance-metric finance-metric--action"><span>Reste à facturer</span><strong>{{ euro(totals.to_invoice) }}</strong><small>Montants hors taxes, pour la sélection affichée.</small></div>
-</div>
-{% if current_user.role=='admin' %}<div class="finance-personal"><strong>Mes commissions : {{ euro(personal.amount) }}</strong> · Mes clients : {{ euro(personal.clients) }} · Dossiers de l’équipe : {{ euro(personal.team) }} <small>(avant décommissions)</small></div>{% endif %}
+{% if preparing %}
+<div class="finance-personal">Reste à facturer HT · <strong>{{ euro(totals.to_invoice) }}</strong></div>
+{% else %}
+{% include 'finance_overview.html' %}
+{% endif %}
 {% if missing and current_user.role=='admin' %}<div class="alert alert-warning small">{{ missing }} revenu(s) à compléter pour calculer leurs commissions. <a href="{{ url_for('chiffre_affaire') }}">Vérifier les dossiers</a><details class="mt-2"><summary>Actualiser après une correction</summary><form method="post" action="{{ url_for('finance.sync') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn btn-sm btn-outline-primary mt-2">Actualiser les commissions</button></form></details></div>{% endif %}
+{% if not preparing %}<details class="finance-more"><summary>Voir le détail des dossiers et commissions</summary>{% endif %}
 <section class="finance-list" id="finance-table">
     <div class="finance-list-heading">
         <div><h2>{{ 'Montants à facturer' if preparing else 'Mes dossiers et commissions' if current_user.role!='admin' else 'Dossiers et commissions' }}</h2><p>{{ rows|length }} rémunération(s) · {{ 'Appel à facturation' if preparing else 'Synthèse de la période' }}</p></div>
-        <div class="d-flex gap-2 flex-wrap"><a class="btn btn-outline-primary" href="{{ export_pdf }}">Exporter PDF</a><a class="btn btn-outline-success" href="{{ export_excel }}">Exporter Excel</a></div>
+        {% if preparing %}<div class="d-flex gap-2 flex-wrap"><a class="btn btn-outline-primary" href="{{ export_pdf }}">Exporter PDF</a><a class="btn btn-outline-success" href="{{ export_excel }}">Exporter Excel</a></div>{% endif %}
     </div>
     {% if preparing %}<div class="finance-billing-note"><strong>Votre appel à facturation est prêt à exporter.</strong> Le PDF et l’Excel reprennent les montants restant à facturer ci-dessous. Pour créer aussi une facture dans le CRM, sélectionnez ses lignes.</div>{% endif %}
     {% if preparing %}<form id="finance-invoice-form" method="post" action="{{ url_for('finance.create_invoice') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endif %}
@@ -42,6 +42,7 @@
         <button id="finance-create-invoice" class="btn btn-primary mt-3">Préparer le brouillon</button>
     </details></div></form>{% endif %}
 </section>
+{% if not preparing %}</details>{% endif %}
 <details class="finance-more" {% if request.args.get('view')=='invoices' %}open{% endif %}><summary>Paiements, décommissions et autres opérations</summary>
     <div class="finance-settings"><a href="{{ url_for('chiffre_affaire') }}">Ajouter ou corriger un CA</a><a href="{{ url_for('finance.settings') }}">Coordonnées de facturation</a>{% if current_user.role=='admin' %}<a href="{{ url_for('commission_settings') }}">Taux de commission</a><a href="{{ url_for('finance.audit') }}">Historique</a>{% endif %}</div>
     {% include 'finance_secondary.html' %}

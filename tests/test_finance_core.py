@@ -1,7 +1,7 @@
 import unittest
 from datetime import date
 from decimal import Decimal
-from finance_core import money,positive,schedule,period,summarize,invoice_state
+from finance_core import money,positive,schedule,period,summarize,invoice_state,monthly_overview
 
 
 class FinanceCoreTests(unittest.TestCase):
@@ -35,6 +35,22 @@ class FinanceCoreTests(unittest.TestCase):
         total=summarize(rows)
         self.assertEqual(total['ca'],650)
         self.assertEqual(total['amount'],260)
+
+    def test_monthly_overview(self):
+        rows = [dict(revenue_id=i, commercial=seller, beneficiary=user,
+                     date=date(2026,1,7), ca=ca, category=kind, amount=amount)
+                for i,seller,user,ca,kind,amount in [
+                    (1,'Alice','Alice',650,'clients',195),
+                    (1,'Alice','Admin',650,'team',65),
+                    (2,'Admin','Admin',1000,'clients',200),
+                    (2,'Admin','Admin',1000,'team',100)]]
+        report = monthly_overview(rows,date(2026,1,1),date(2026,2,28),'accounting')
+        self.assertEqual(report['names'], ['Admin','Alice'])
+        self.assertEqual(report['totals'], [1000,650])
+        self.assertEqual([m['total'] for m in report['months']], [1650,0])
+        self.assertEqual(report['total'],summarize(rows)['ca'])
+        admin = dict(report['recipients'])['Admin']
+        self.assertEqual((admin['clients'],admin['team'],admin['net']), (200,165,365))
 
     def test_payment_status(self):
         inv=dict(status='issued',total=Decimal(100),due_on=date(2026,11,5))

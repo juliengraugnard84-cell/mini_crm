@@ -1,0 +1,32 @@
+{% set labels = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'] %}
+{% set admin = current_user.role == 'admin' %}
+<section class="ca-summary" aria-labelledby="ca-by-month">
+    <header>
+        <div><h2 id="ca-by-month">Chiffre d’affaires mensuel{% if admin %} par commercial{% endif %}</h2>
+        <p>{{ first.year if first.year == last.year else first.year ~ ' – ' ~ last.year }} · {{ {'accounting':'Date du CA','signature':'Date de signature','billing':'Facturation prévue','payment':'Paiement prévu'}[selected_basis] }}{% if overview.months|length > 1 %} · Cliquez sur un mois pour voir ses commissions.{% endif %}</p></div>
+        <div class="ca-exports"><a class="btn btn-outline-primary" href="{{ export_pdf }}">Exporter PDF</a><a class="btn btn-outline-success" href="{{ export_excel }}">Exporter Excel</a></div>
+    </header>
+    <div class="ca-scroll" tabindex="0" role="region" aria-label="CA par mois et par commercial">
+        <table>
+            <thead><tr><th scope="col">Mois</th>{% if admin %}{% for name in overview.names %}<th scope="col">{{ name }}</th>{% endfor %}{% endif %}<th scope="col">Total CA</th></tr></thead>
+            <tbody>{% for m in overview.months %}
+                <tr><th scope="row"><a href="{{ m.url }}">{{ labels[m.month-1] }}{% if first.year != last.year %} {{ m.year }}{% endif %}</a></th>
+                {% if admin %}{% for amount in m.cells %}<td>{{ euro(amount) if amount else '—' }}</td>{% endfor %}{% endif %}
+                <td>{{ euro(m.total) }}</td></tr>
+            {% endfor %}</tbody>
+            <tfoot><tr><th scope="row">Total</th>{% if admin %}{% for amount in overview.totals %}<td>{{ euro(amount) }}</td>{% endfor %}{% endif %}<td>{{ euro(overview.total) }}</td></tr></tfoot>
+        </table>
+    </div>
+</section>
+<section class="ca-summary" aria-labelledby="ca-shares">
+    <header><div><h2 id="ca-shares">{{ 'Répartition des commissions' if admin else 'Mes commissions' }}</h2>
+    <p>Du {{ first.strftime('%d/%m/%Y') }} au {{ last.strftime('%d/%m/%Y') }} · Montants HT{% if billing_links %} · Cliquez sur le montant à facturer pour préparer la facture.{% endif %}</p></div></header>
+    <div class="ca-scroll" tabindex="0" role="region" aria-label="Commissions par personne">
+        <table>
+            <thead><tr><th scope="col">Bénéficiaire</th><th scope="col">Part personnelle</th>{% if admin %}<th scope="col">Part équipe</th>{% endif %}<th scope="col">Ajustements</th><th scope="col">Commission nette</th><th scope="col">Encaissé</th><th scope="col">À facturer</th></tr></thead>
+            {% macro shares(t,name=none) %}<td>{{ euro(t.clients) }}</td>{% if admin %}<td>{{ euro(t.team) }}</td>{% endif %}<td>{{ euro(t.regularization - t.clawback) }}</td><td><strong>{{ euro(t.net) }}</strong></td><td>{{ euro(t.received) }}</td><td>{% if name in billing_links %}<a href="{{ billing_links[name] }}" aria-label="Préparer la facturation de {{ name }} pour {{ euro(t.to_invoice) }}">{{ euro(t.to_invoice) }}</a>{% else %}{{ euro(t.to_invoice) }}{% endif %}</td>{% endmacro %}
+            <tbody>{% for name,t in overview.recipients %}<tr><th scope="row">{{ name }}{{ ' (moi)' if name==current_user.username else '' }}</th>{{ shares(t,name) }}</tr>{% else %}<tr><td colspan="{{ 7 if admin else 6 }}">Aucune commission sur cette période.</td></tr>{% endfor %}</tbody>
+            {% if admin %}<tfoot><tr><th scope="row">Total</th>{{ shares(totals) }}</tr></tfoot>{% endif %}
+        </table>
+    </div>
+</section>

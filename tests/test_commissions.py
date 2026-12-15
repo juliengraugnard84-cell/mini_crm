@@ -57,7 +57,7 @@ class CommissionTests(unittest.TestCase):
         conn.commit.assert_called_once()
 
     def test_supplier_retention_before_commission(self):
-        for source, net, commission, aleo in [('ade', '650', '195', '455'), ('direct', '500', '150', '350')]:
+        for source, net, commission, aleo in [('ade', '650', '195', '455'), ('direct', '1000', '300', '700')]:
             initial, retained, actual_net = revenue_breakdown('1 000,00', source)
             self.assertEqual(actual_net, Decimal(net))
             self.assertEqual(initial, retained + actual_net)
@@ -119,7 +119,8 @@ class CommissionTests(unittest.TestCase):
                 self.assertNotIn('27.25 %', html)
                 self.assertNotIn('35 %', html)
                 self.assertEqual('Ma commission admin' in html, role == 'admin')
-                self.assertEqual('Configurer les taux' in html, role == 'admin')
+                from flask import url_for
+                self.assertEqual(f'href="{url_for("commission_settings")}"' in html, role == 'admin')
                 self.assertIn('177.13', html)
 
     def test_saves_only_future_rate(self):

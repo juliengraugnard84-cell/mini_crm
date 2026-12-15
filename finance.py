@@ -8,7 +8,7 @@ from functools import wraps
 from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for, send_file
 from psycopg2.extras import Json
 
-from finance_core import money, positive, schedule, period, summarize, invoice_state, CATEGORIES, ADJUSTMENTS
+from finance_core import money, positive, schedule, period, summarize, invoice_state, CATEGORIES, ADJUSTMENTS, monthly_overview
 
 
 def encoded(value):
@@ -31,12 +31,17 @@ def sync_entries(cur):
         ON CONFLICT(revenue_id,category) DO NOTHING''')
 
 
-def load_rows(cur, user, args, settings):
-    start, end = period(args)
+def date_basis(args):
     view=args.get('view')
     basis=args.get('basis') or ('payment' if view=='forecast' else 'billing' if view=='billing' else 'accounting')
     if basis not in ('accounting','signature','billing','payment'):
         raise ValueError('Choisissez une date de référence valide.')
+    return basis
+
+
+def load_rows(cur, user, args, settings):
+    start, end = period(args)
+    basis=date_basis(args)
     if basis in ('payment','billing'):
         column='payable_on' if basis=='payment' else 'billing_on'
         offset=settings['payment_offset'] if basis=='payment' else settings['billing_offset']
@@ -149,8 +154,6 @@ def register_finance(crm):
     @bp.route('/')
     @guarded()
     def home():
-        view_links={view:url_for('finance.home',**dict(request.args.to_dict(),view=view))
-            for view in ('global','aleo','team','mine','billing','invoices','forecast')}
         with crm.get_db().cursor() as cur:
             cur.execute('SELECT * FROM finance_settings WHERE id=1')
             settings = dict(cur.fetchone())
@@ -182,14 +185,13 @@ def register_finance(crm):
         for inv in invoices:
             inv['label'] = invoice_state(inv, inv['paid'])
             inv['balance'] = inv['total'] - inv['paid']
-        people, months = defaultdict(list), defaultdict(list)
+        months = defaultdict(list)
         for row in rows:
-            people[row['commercial']].append(row)
             months[str(row['payable_on'])[:7] if row['payable_on'] else 'Non daté'].append(row)
-        ranking = sorted([(name, summarize(items), len({r['revenue_id'] for r in items})) for name, items in people.items()], key=lambda p:p[1]['ca'], reverse=True)
         filters=dict(request.args)
         filters.setdefault('year',str(date.today().year))
-        billing_filters={k:v for k,v in filters.items() if k not in ('view','invoice_status','payment_status','category')}
+        billing_filters={k:v for k,v in filters.items() if k!='view'}
+        billing_filters['basis']=date_basis(filters)
         billing_filters.update(pending_billing='1',document='billing',
             beneficiary=(request.args.get('beneficiary') or str(session['user']['id'])) if session['user']['role']=='admin' else str(session['user']['id']))
         export_filters=dict(filters)
@@ -204,15 +206,31 @@ def register_finance(crm):
         selected_person=next((p['username'] for p in beneficiaries if str(p['id'])==request.args.get('beneficiary')), 'Toute l’équipe')
         if session['user']['role']!='admin':
             selected_person='Mes commissions'
+        sellers=[p['username'] for p in beneficiaries if p['role']=='commercial'] if not (
+            active_filters or filters.get('beneficiary') or filters.get('view')=='mine') else []
+        overview=monthly_overview(rows,first,last,date_basis(filters),sellers)
+        payees = {r['beneficiary']: r['user_id'] for r in rows if r['to_invoice'] > 0}
+        billing_links = {name: url_for('finance.home', **dict(billing_filters, beneficiary=uid))
+                         for name, uid in payees.items()}
+        for item in overview['months']:
+            args=dict(filters,year=item['year'],month=item['month'],basis=date_basis(filters))
+            args.pop('start',None)
+            args.pop('end',None)
+            if filters.get('start') and (item['year'],item['month'])==(first.year,first.month):
+                args['start']=first.isoformat()
+            if filters.get('end') and (item['year'],item['month'])==(last.year,last.month):
+                args['end']=last.isoformat()
+            item['url']=url_for('finance.home',**args)
         return render_template('finance.html', rows=rows, totals=summarize(rows), invoices=invoices,
-            ranking=ranking, months=[(m,summarize(items)) for m,items in sorted(months.items())],
-            year=date.today().year, categories=CATEGORIES, statuses=ADJUSTMENTS, missing=missing,view_links=view_links,
-            beneficiaries=beneficiaries, adjustments=adjustments, personal=summarize([r for r in rows if r['user_id']==session['user']['id']]),
+            overview=overview, billing_links=billing_links, months=[(m,summarize(items)) for m,items in sorted(months.items())],
+            year=date.today().year, categories=CATEGORIES, statuses=ADJUSTMENTS, missing=missing,
+            beneficiaries=beneficiaries, adjustments=adjustments,
+            overview_url=url_for('finance.home',**{k:v for k,v in filters.items() if k not in ('pending_billing','document','beneficiary')}),
             billing_url=url_for('finance.home',**billing_filters),
             export_pdf=url_for('finance.export',fmt='pdf',**export_filters),
             export_excel=url_for('finance.export',fmt='xlsx',**export_filters),
             active_filters=active_filters,selected_person=selected_person,first=first,last=last,today=date.today(),
-            selected_basis=request.args.get('basis') or ('payment' if request.args.get('view')=='forecast' else 'billing' if request.args.get('view')=='billing' else 'accounting'))
+            selected_basis=date_basis(filters))
 
     @bp.route('/sync', methods=['POST'])
     @guarded(admin=True)

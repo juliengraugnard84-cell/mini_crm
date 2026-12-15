@@ -1,6 +1,7 @@
 <header class="finance-heading">
-    <div><p class="finance-eyebrow">Vos revenus</p><h1>Chiffre d’affaires</h1><p>Consultez les montants, puis préparez votre facturation.</p></div>
-    <a class="btn btn-primary" href="{{ billing_url }}">{{ 'Préparer la facturation' if request.args.get('beneficiary') else 'Préparer ma facturation' }}</a>
+    <h1>{{ 'Préparer la facturation' if preparing else 'CA et facturation' }}</h1>
+    {% if preparing %}<a class="btn btn-outline-primary" href="{{ overview_url }}">Retour au CA</a>
+    {% else %}<a class="btn btn-primary" href="{{ billing_url }}">{{ 'Préparer la facturation' if request.args.get('beneficiary') else 'Préparer ma facturation' }}</a>{% endif %}
 </header>
 <form id="finance-filters" class="finance-filters" method="get" action="{{ url_for('finance.home') }}">
     {% if request.args.get('pending_billing')=='1' %}<input type="hidden" name="pending_billing" value="1">{% endif %}
@@ -21,8 +22,11 @@
         </div>
     </details>
 <p id="finance-filter-notice" class="small text-muted mt-3 mb-0" hidden>Filtres modifiés : cliquez sur Afficher pour mettre à jour le tableau et les exports.</p></form>
+{% if active_filters or preparing or request.args.get("beneficiary") or request.args.get("month") or selected_basis!="accounting" %}
 <div class="finance-context">
     <span><strong>{{ selected_person }}</strong> · {{ first.strftime('%d/%m/%Y') }} au {{ last.strftime('%d/%m/%Y') }} · {{ {'accounting':'Date du CA','signature':'Date de signature','billing':'Facturation prévue','payment':'Paiement prévu'}[selected_basis] }}</span>
     {% if active_filters %}<span class="small">Filtres : {{ active_filters|join(', ') }}</span>{% endif %}
-    <a href="{{ url_for('finance.home') }}">Tout réafficher</a>
+    <a href="{{ url_for('finance.home',year=first.year) }}">Toute l’année</a>
 </div>
+
+{% endif %}
