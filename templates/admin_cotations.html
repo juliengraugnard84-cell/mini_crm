@@ -130,6 +130,8 @@
                         </td>
                         <td class="text-end" onclick="event.stopPropagation();">
                             <div class="crm-action-row">
+                                <a href="{{ url_for('admin_cotation_pdf', cotation_id=c.id) }}"
+                                   class="btn btn-outline-primary btn-sm" title="Demande complète avec marges, commentaires et coordonnées">PDF intégral</a>
                                 <a href="{{ url_for('admin_cotation_detail', cotation_id=c.id) }}"
                                    class="btn btn-secondary btn-sm">
                                     Ouvrir

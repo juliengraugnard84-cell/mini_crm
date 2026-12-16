@@ -3358,11 +3358,7 @@ def admin_cotations():
     )
 
 
-@app.route("/admin/cotations/<int:cotation_id>")
-@admin_required
-def admin_cotation_detail(cotation_id):
-    conn = get_db()
-
+def load_admin_cotation(conn, cotation_id):
     with conn.cursor() as cur:
         cur.execute("""
             SELECT
@@ -3374,8 +3370,42 @@ def admin_cotation_detail(cotation_id):
             LEFT JOIN users ON users.id = cotations.created_by
             WHERE cotations.id = %s
         """, (cotation_id,))
-        cotation = cur.fetchone()
+        return cur.fetchone()
 
+
+@app.route("/admin/cotations/<int:cotation_id>/pdf")
+@admin_required
+def admin_cotation_pdf(cotation_id):
+    from cotation_pdf import cotation_pdf, energies
+    conn = get_db()
+    row = load_admin_cotation(conn, cotation_id)
+    if not row:
+        abort(404)
+    data = enrich_cotation_with_delivery_points(conn, row)
+    available = energies(data)
+    selected = request.args.get("energie") or None
+    if selected is not None and selected not in available:
+        abort(400)
+    scope = [selected] if selected else available
+    if not scope:
+        flash("Renseignez l’énergie avant de télécharger la demande.", "warning")
+        return redirect(url_for("admin_cotation_detail", cotation_id=cotation_id))
+    version = request.args.get("version", "integral")
+    if version not in ("integral", "partenaire"):
+        abort(400)
+    response = send_file(cotation_pdf(data, scope, complete=version == "integral"), mimetype="application/pdf",
+                         as_attachment=True,
+                         download_name=f"cotation-{cotation_id}-{version}-{'-'.join(scope)}.pdf")
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
+@app.route("/admin/cotations/<int:cotation_id>")
+@admin_required
+def admin_cotation_detail(cotation_id):
+    from cotation_pdf import energies
+    conn = get_db()
+    cotation = load_admin_cotation(conn, cotation_id)
     if not cotation:
         flash("Cotation introuvable.", "danger")
         return redirect(url_for("admin_cotations"))
@@ -3392,6 +3422,7 @@ def admin_cotation_detail(cotation_id):
 
     return render_template(
         "admin_cotation_detail.html",
+        pdf_energies=energies(cotation),
         cotation=row_to_obj(cotation),
     )
 
