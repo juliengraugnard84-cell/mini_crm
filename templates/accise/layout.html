@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}Synergy Accise{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static',filename='accise.css') }}">
+<div class="acc">
+  <header class="acc-head">
+    <div><small>SYNERGY GROUP CONSULTING · ADMINISTRATION</small>
+    <h1>Synergy Accise</h1></div>
+    <nav aria-label="Accise">
+      <a href="{{ url_for('accise.home') }}">Tableau de bord</a>
+      <a href="{{ url_for('accise.home',_anchor='dossiers') }}">Mes dossiers</a>
+      <a class="btn btn-primary" href="{{ url_for('accise.form') }}">+ Nouveau dossier</a>
+    </nav>
+  </header>
+  {% if local_crm_active %}<p class="alert alert-warning">Dossiers fiscaux locaux uniquement. La synchronisation commerciale ne les transfère pas.</p>{% endif %}
+  {% block workspace %}{% endblock %}
+</div>
+{% endblock %}

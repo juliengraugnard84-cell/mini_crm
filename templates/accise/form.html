@@ -1,0 +1,50 @@
+{% extends 'accise/layout.html' %}
+{% block workspace %}
+{% macro field(key,label,kind='text',required=false) %}
+<label>{{ label }}{{ ' *' if required }}
+{% if kind=='area' %}<textarea name="{{ key }}" maxlength="5000">{{ values.get(key) or '' }}</textarea>
+{% else %}<input name="{{ key }}" type="{{ kind }}" maxlength="5000" value="{{ values.get(key) or '' }}" {{ 'required' if required }}>{% endif %}</label>
+{% endmacro %}
+{% if not case_id %}
+<section class="acc-box">
+  <h2>Rechercher un client du CRM</h2>
+  <form method="get" class="acc-actions">
+    <label>Nom, SIREN ou SIRET<input name="q" required value="{{ request.args.get('q','') }}"></label>
+    <button class="btn btn-outline-primary">Rechercher</button>
+    <a href="#entreprise">Saisir une nouvelle entreprise</a>
+  </form>
+  {% if matches is defined and request.args.get('q') %}
+    {% for c in matches %}<p><a href="{{ url_for('accise.form',client=c.id,_anchor='entreprise') }}">{{ c.name }} · CRM n° {{ c.id }} · {{ fr(c.siret) }}</a></p>
+    {% else %}<p>Aucun client trouvé. Vous pouvez saisir son entreprise ci-dessous.</p>{% endfor %}
+  {% endif %}
+</section>
+{% endif %}
+<form method="post" id="entreprise" class="acc-box">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {% if case_id %}<input type="hidden" name="revision" value="{{ values.revision }}">{% endif %}
+  <h2>{{ 'Modifier le dossier n° ' ~ case_id if case_id else 'Nouvelle entreprise fiscale' }}</h2>
+  {% if values.get('client_id') %}
+  <input type="hidden" name="client_id" value="{{ values.client_id }}">
+  <p>Client CRM n° {{ values.client_id }} sélectionné. <a href="{{ url_for('accise.form') }}">Changer de client</a></p>
+  {% endif %}
+  <p>Ces informations restent dans Synergy Accise. La fiche commerciale ne sera pas modifiée.</p>
+  <div class="acc-grid">
+    {{ field('entreprise','Raison sociale','text',true) }}
+    {{ field('siren','SIREN · 9 chiffres') }}
+    {% if not case_id %}{{ field('siret','SIRET du premier site · 14 chiffres') }}{% endif %}
+    {{ field('secteur','Activité principale') }}
+    {{ field('ouverture','Date d’ouverture','date',true) }}
+    <label>Statut<select name="statut">{% for k,label in statuses.items() %}<option value="{{ k }}" {{ 'selected' if values.get('statut')==k }}>{{ label }}</option>{% endfor %}</select></label>
+    {% for k,label in profile_fields.items() %}{{ field(k,label,'area' if k in ['industrie','observations','secondaires'] else 'email' if k=='email' else 'text') }}{% endfor %}
+  </div>
+  <h3>Échéance manuelle</h3>
+  <div class="acc-grid">{{ field('limite','Date à surveiller','date') }}{{ field('source_limite','Source de cette date') }}</div>
+  {% if case_id %}{{ field('motif','Motif de la modification','text',true) }}
+  {% else %}<details {{ 'open' if request.method=='POST' }}><summary>Dossier distinct pour une entreprise déjà enregistrée</summary>
+    <label><input type="checkbox" name="distinct" value="oui"> J’ai vérifié qu’il s’agit d’un autre dossier.</label>
+    {{ field('motif','Justification du dossier distinct') }}
+  </details>{% endif %}
+  <div class="acc-actions"><button class="btn btn-primary">{{ 'Enregistrer' if case_id else 'Créer le dossier' }}</button>
+    <a href="{{ url_for('accise.detail',case_id=case_id) if case_id else url_for('accise.home') }}">Annuler</a></div>
+</form>
+{% endblock %}

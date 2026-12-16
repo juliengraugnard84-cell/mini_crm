@@ -1,0 +1,29 @@
+.acc{max-width:1280px;margin:auto;color:#183852;overflow-wrap:anywhere}
+.acc-head,.acc nav,.acc-actions,.acc-chips{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.acc-head{justify-content:space-between;margin-bottom:18px}
+.acc .acc-head h1{font-size:clamp(24px,3vw,34px);margin:5px 0}
+.acc h2{font-size:20px;margin:6px 0 12px}
+.acc h3{font-size:17px;margin-top:22px}
+.acc small,.acc p{display:block;color:#546a7a;font-size:13px;margin:5px 0}
+.acc a:not(.btn),.acc .acc-add summary{color:#105f98;font-weight:600}
+.acc-box,.acc-cards>div{background:white;border:1px solid #dfe7ed;border-radius:15px;padding:clamp(14px,2vw,24px);margin-bottom:16px}
+.acc-grid,.acc-cards,.acc-months{display:grid;gap:15px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));align-items:end}
+.acc-cards{grid-template-columns:repeat(4,1fr);align-items:stretch;gap:12px}
+.acc-cards strong{display:block;color:#006e68;font-size:28px}
+.acc-cards span,.acc label,.acc dt{font-size:14px;font-weight:600;min-width:0}
+.acc dd{white-space:pre-wrap}
+.acc input:not([type=checkbox]),.acc textarea,.acc select{display:block;min-width:0;width:100%;margin-top:5px;padding:9px 10px;border:1px solid #becdd9;border-radius:8px;color:#183852;background:white;font-size:15px;font-weight:400}
+.acc .acc-actions{align-items:end;margin-top:12px}
+.acc .acc-warn{color:#ae4505;font-weight:bold}
+.acc-scroll{overflow:auto}
+.acc table{width:100%;min-width:650px;font-size:14px}
+.acc th,.acc td{padding:10px;border-bottom:1px solid #e8eff4;text-align:left}
+.acc th,.acc-chips span{background:#edf5fa;padding:9px;border-radius:5px;font-size:13px}
+.acc details{padding:11px 0;border-top:1px solid #e6edf2;margin-top:8px}
+.acc summary{cursor:pointer;font-weight:600}
+.acc details[open] summary{margin-bottom:12px}
+.acc .acc-months{grid-template-columns:repeat(auto-fit,minmax(60px,1fr));font-size:13px}
+.acc progress{accent-color:#087a73;max-width:100%}
+.acc-months progress{display:block;width:100%}
+.acc pre{max-height:300px;background:#f4f8fc;padding:14px;white-space:pre-wrap}
+@media(max-width:900px){.acc-cards{grid-template-columns:repeat(2,1fr)}.acc-cards>div{margin-bottom:0}.acc-cards{margin-bottom:16px}}

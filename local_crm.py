@@ -112,6 +112,11 @@ def initialize_application(config):
     crm.init_db()
     with crm.app.app_context():
         connection = crm.get_db()
+        # Only the loopback launcher opts in after the explicit local migration.
+        if 'ACCISE_ENABLED' not in os.environ:
+            with connection.cursor() as cur:
+                cur.execute("SELECT to_regclass('accise_dossiers') IS NOT NULL")
+                crm.app.config['ACCISE_ENABLED'] = cur.fetchone()[0]
         crm.ensure_cotation_schema(connection)
         crm.ensure_cotation_delivery_points_schema(connection)
         crm.ensure_client_groups_schema(connection)

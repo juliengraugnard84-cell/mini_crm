@@ -1,0 +1,76 @@
+{% extends 'accise/layout.html' %}
+{% macro hidden() %}
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="revision" value="{{ case.revision }}">
+{% endmacro %}
+{% macro editor(section,fields,row) %}
+<form action="{{ url_for('accise.change',case_id=case.id,section=section) }}" method="post" class="acc-grid">
+  {{ hidden() }}
+  {% if row %}<input type="hidden" name="id" value="{{ row.id }}">{% endif %}
+  {% for k,label in fields.items() %}
+    {% set required = k in ['nom','siret','reference','titulaire','fournisseur','pieces','etablissement_id','compteur_id'] or (k=='adresse' and section=='etablissements') or section=='exercices' or (section=='contrats' and k=='debut') %}
+    <label>{{ label }}{{ ' *' if required }}
+    {% if k in ['etablissement_id','compteur_id','pieces'] %}
+      <select name="{{ k }}" required>
+      {% if k=='pieces' %}
+        {% for val in pieces %}<option {{ 'selected' if row.get(k)==val }}>{{ val }}</option>{% endfor %}
+      {% else %}
+        {% for p in records['etablissements' if k=='etablissement_id' else 'compteurs'] %}
+        <option value="{{ p.id }}" {{ 'selected' if row.get(k)==p.id }}>{{ p.nom ~ ' · ' ~ p.siret if k=='etablissement_id' else p.reference ~ ' · ' ~ p.adresse }}</option>
+        {% endfor %}
+      {% endif %}
+      </select>
+    {% else %}
+      <input type="{{ 'date' if k in ['debut','fin'] else 'text' }}" name="{{ k }}" value="{{ row[k] if row.get(k)!=none else '' }}" {{ 'required' if required }} {% if k=='mwh' %}inputmode="decimal"{% endif %}>
+    {% endif %}</label>
+  {% endfor %}
+  {% if row %}<label>Motif de la correction *<input name="motif" required></label>{% endif %}
+  <div><button class="btn btn-primary">{{ 'Enregistrer la correction' if row else 'Ajouter' }}</button></div>
+</form>
+{% endmacro %}
+{% block workspace %}
+<section class="acc-box">
+  <div class="acc-head"><div><small>Dossier n° {{ case.id }} · {{ statuses[case.statut] }} · Ouvert le {{ fr(case.ouverture) }}</small>
+  <h2>{{ case.entreprise }}</h2></div>
+  <a class="btn btn-outline-primary" href="{{ url_for('accise.form',case_id=case.id) }}">Modifier la fiche</a></div>
+  <p>SIREN {{ fr(case.siren) }} · {{ case.secteur or 'Activité à compléter' }}</p>
+  {% if case.limite %}<p class="{{ 'acc-warn' if alert }}">Échéance manuelle du {{ fr(case.limite) }} · {{ case.source_limite }} {{ alert or '' }}</p>{% endif %}
+  <details><summary>Entreprise et contacts</summary>
+    <dl class="acc-grid">{% for k,label in profile_fields.items() if case.profil.get(k) %}<div><dt>{{ label }}</dt><dd>{{ case.profil[k] }}</dd></div>{% endfor %}</dl>
+  </details>
+  <details id="clients"><summary>Fiches CRM liées ({{ clients|length }})</summary>
+    {% for c in clients %}<p><a href="{{ url_for('client_detail',client_id=c.id) }}">N° {{ c.id }} · {{ c.name }} · {{ fr(c.siret) }}</a></p>{% endfor %}
+    <form method="post" class="acc-grid" action="{{ url_for('accise.change',case_id=case.id,section='clients') }}">{{ hidden() }}
+      <label>N° de fiche CRM<input type="number" min="1" name="client_id" required></label>
+      <label>Motif du rattachement<input name="motif" required></label>
+      <div><button class="btn btn-outline-primary">Rattacher la fiche</button></div>
+    </form>
+  </details>
+</section>
+{% for section,(label,fields) in sections.items() %}
+<section class="acc-box" id="{{ section }}">
+  <h2>{{ {'etablissements':'Établissements','compteurs':'Compteurs électriques','contrats':'Historique des fournisseurs','exercices':'Exercices fiscaux'}[section] }} · {{ records[section]|length }}</h2>
+  {% if section=='etablissements' and not case.siren %}<p>Complétez le SIREN sur la fiche avant d’ajouter un établissement.</p>
+  {% elif section=='compteurs' and not records.etablissements %}<p>Ajoutez d’abord un établissement.</p>
+  {% elif section=='contrats' and not records.compteurs %}<p>Ajoutez d’abord un compteur.</p>
+  {% else %}
+    {% for row in records[section] %}
+    <details><summary>
+      {% if section=='etablissements' %}{{ row.nom }} · {{ row.siret }} · {{ fr(row.adresse) }}
+      {% elif section=='compteurs' %}{{ row.reference }} · {{ (records.etablissements|selectattr('id','equalto',row.etablissement_id)|first).nom }} · {{ fr(row.mwh) }} MWh · Pièces {{ row.pieces }}
+      {% elif section=='contrats' %}{{ row.fournisseur }} · {{ (records.compteurs|selectattr('id','equalto',row.compteur_id)|first).reference }} · {{ fr(row.debut) }} au {{ fr(row.fin) if row.fin else 'terme non renseigné' }}
+      {% else %}Du {{ fr(row.debut) }} au {{ fr(row.fin) }}{% endif %}
+    </summary>{{ editor(section,fields,row) }}</details>
+    {% endfor %}
+    <details class="acc-add"><summary>Ajouter · {{ label }}</summary>{{ editor(section,fields,{}) }}</details>
+  {% endif %}
+</section>
+{% endfor %}
+<section class="acc-box"><h2>Historique</h2>
+{% for event in history %}
+<details><summary>{{ event.instant.strftime('%d/%m/%Y %H:%M %Z') }} · {{ event.username }} · {{ event.operation }}</summary>
+<p>{{ event.motif }}</p>
+{% if event.avant %}Avant<pre>{{ event.avant|tojson(indent=2) }}</pre>{% endif %}
+Après<pre>{{ event.apres|tojson(indent=2) }}</pre></details>
+{% endfor %}</section>
+{% endblock %}

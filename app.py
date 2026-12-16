@@ -9207,6 +9207,8 @@ from document_sync import register_document_sync
 register_document_sync(sys.modules[__name__])
 from finance import register_finance
 register_finance(sys.modules[__name__])
+from accise import register_accise
+register_accise(sys.modules[__name__])
 
 if __name__ == "__main__":
     """

@@ -21,6 +21,9 @@
     <div class="crm-nav-group">
         <span class="crm-nav-heading">Revenus</span>
         {{ nav_link('finance.home', 'CA & Facturation', ep.startswith('finance.') or ep in ['chiffre_affaire', 'commissions', 'commission_statements', 'commission_accounting_export']) }}
+        {% if admin and accise_visible %}
+        {{ nav_link('accise.home', 'CSPE / Accise électricité', ep.startswith('accise.')) }}
+        {% endif %}
         {% if not admin and current_user and current_user.role == 'commercial' %}{{ nav_link('my_commercial_statistics', 'Mes statistiques', ep == 'my_commercial_statistics') }}{% endif %}
     </div>
     {% if admin %}
