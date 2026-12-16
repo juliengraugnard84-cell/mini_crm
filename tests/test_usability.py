@@ -36,6 +36,19 @@ class UsabilityTests(unittest.TestCase):
         self.assertNotIn('Taux de commission', html)
         self.assertIn('CA &amp; Facturation', html)
 
+    def test_new_client_opens_without_bootstrap_before_pending_list(self):
+        with crm.app.test_request_context('/clients'):
+            for role in ('admin', 'commercial'):
+                html = crm.app.jinja_env.get_template('clients.html').render(
+                    **self.context(role), users=[dict(id=2, username='Bob')],
+                    pending_followups=[dict(id=8, name='Relance test')])
+                panel = html.split('<details id="newClientForm"', 1)[1].split('</details>', 1)[0]
+                self.assertIn('Nouveau dossier</summary>', panel)
+                self.assertIn('method="post" action="/clients/create"', panel)
+                self.assertIn('name="csrf_token" value="test"', panel)
+                self.assertEqual('name="owner_id"' in panel, role == 'admin')
+                self.assertLess(html.index('/clients/create'), html.index('Relance test'))
+
     def test_status_controls_are_not_nested_in_navigation_links(self):
         class Parser(HTMLParser):
             anchor = False

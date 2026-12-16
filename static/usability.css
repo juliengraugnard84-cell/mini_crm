@@ -1,4 +1,8 @@
 /* Shared readability adjustments, kept separate from legacy page themes. */
+#newClientForm > summary { display: inline-flex; align-items: center; gap: .5rem; cursor: pointer; list-style: none; }
+#newClientForm > summary::-webkit-details-marker { display: none; }
+#newClientForm > summary::before { content: "+"; font-size: 1.25rem; line-height: 1; }
+#newClientForm[open] > summary::before { content: "−"; }
 .crm-skip-link { position: fixed; left: 16px; top: -80px; z-index: 10000; background: #fff; color: #193750; padding: 12px 20px; border-radius: 10px; }
 .crm-skip-link:focus { top: 12px; }
 .crm-mobile-menu { display: none; }

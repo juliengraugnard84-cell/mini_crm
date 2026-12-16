@@ -61,18 +61,14 @@
         {% if current_user and current_user.role in ['admin', 'commercial'] %}
         <a class="btn btn-outline-danger" href="{{ url_for('export_lost_dossiers_pdf') }}">Exporter {{ 'tous les' if current_user.role == 'admin' else 'mes' }} dossiers perdus (PDF)</a>
         {% endif %}
-        <button class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#newClientForm">
-            Nouveau dossier
-        </button>
     </div>
 </div>
 
-{% include 'pending_followups.html' %}
-
-<div id="newClientForm" class="collapse mb-4">
-    <div class="card">
+<details id="newClientForm" class="mb-4">
+    <summary class="btn btn-primary">Nouveau dossier</summary>
+    <div class="card mt-3">
         <div class="card-body">
-            <h5 class="mb-3">Creer un nouveau dossier client</h5>
+            <h2 class="h5 mb-3">Créer un nouveau dossier client</h2>
 
 
             <form method="post" action="{{ url_for('create_client') }}">
@@ -80,8 +76,8 @@
 
                 <div class="row g-3">
                     <div class="col-md-6">
-                        <label class="form-label">Nom du client *</label>
-                        <input type="text" name="name" class="form-control" required>
+                        <label class="form-label" for="new-client-name">Nom du client *</label>
+                        <input id="new-client-name" type="text" name="name" class="form-control" required>
                     </div>
 
                     <div class="col-md-6">
@@ -132,7 +128,7 @@
                     <div class="col-md-6">
                         <label class="form-label">Commercial *</label>
                         <select name="owner_id" class="form-select" required>
-                            <option value="">Selectionner un commercial</option>
+                            <option value="">Sélectionner un commercial</option>
                             {% for u in users %}
                             <option value="{{ u.id }}">{{ u.username }}</option>
                             {% endfor %}
@@ -142,12 +138,14 @@
                 </div>
 
                 <div class="mt-4">
-                    <button type="submit" class="btn btn-success">Creer le dossier</button>
+                    <button type="submit" class="btn btn-success">Créer le dossier</button>
                 </div>
             </form>
         </div>
     </div>
-</div>
+</details>
+
+{% include 'pending_followups.html' %}
 
 <div class="card mb-4">
     <div class="card-body">
