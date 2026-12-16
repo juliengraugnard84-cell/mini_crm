@@ -8,11 +8,11 @@ from pypdf import PdfReader
 
 os.environ['LOCAL_MODE'] = '1'
 import app as crm
-from cotation_pdf import energies, cotation_pdf
+from cotation_pdf import energies, cotation_pdf, car_mwh
 
 
 def example():
-    return dict(id=45, entreprise_nom="Ateliers Rive & Bois", siret="00000000000000",
+    return dict(id=45, entreprise_nom="Ateliers Rive & Bois", siret="00000000000000", code_naf="16.23Z",
                 energie_type="elec_gaz", site_mode="multi", date_remise_offre=date(2027, 1, 15),
                 elec_debut_fourniture=date(2027, 3, 1), elec_segment="C4", elec_car="72 MWh",
                 gaz_segment="T2", gaz_car="180 MWh", profil="P012", gaz_nb_mois=24,
@@ -29,15 +29,25 @@ def example():
 
 
 class CotationPdfTests(unittest.TestCase):
+    def test_car_units(self):
+        for value, expected in [(None, ""), (0, "0 MWh"), ("72,5", "72,5 MWh"),
+                                ("180 mwh", "180 MWh"), ("72 500 kWh", "72,5 MWh"),
+                                ("1.2 GWh", "1200 MWh"), ("À confirmer", "À confirmer")]:
+            self.assertEqual(car_mwh(value), expected)
+
     def test_scopes_and_privacy(self):
         data = example()
+        data.update(elec_car="72", gaz_car="180000 kWh")
         for scope in (energies(data), ["electricite"], ["gaz"]):
             pdf = cotation_pdf(data, scope, complete=False)
-            self.assertLess(len(pdf.getvalue()), 30000)
+            self.assertLess(len(pdf.getvalue()), 80000)  # includes the ALEO logo
             pages = PdfReader(pdf).pages
             self.assertEqual(len(pages), 1)
             text = pages[0].extract_text()
             self.assertNotIn("secret", text)
+            self.assertIn("16.23Z", text)
+            self.assertEqual("72 MWh" in text, "electricite" in scope)
+            self.assertEqual("180 MWh" in text, "gaz" in scope)
             self.assertIn("15/01/2027", text)
             for point in data["delivery_points"]:
                 self.assertEqual(point["reference_code"] in text, point["energy_type"] in scope)
@@ -61,6 +71,42 @@ class CotationPdfTests(unittest.TestCase):
                       "4 rue du Port", "Demande urgente", "7 €/MWh", "Linky", "Actuel", "Autre",
                       "08:15", "Dépôt fermé", "3 €/MWh", "36", "secret@example.net"):
             self.assertIn(field, text)
+
+    def test_integral_mixed_three_meters_on_one_page(self):
+        data = example()
+        data.update(signataire_nom="Camille Martin", fonction_signataire="Direction",
+                    adresse_facturation="8 rue des Prés, 87000 Limoges",
+                    date_negociation=date(2027, 1, 18), heure_negociation=time(10),
+                    elec_nb_mois=24, gaz_debut_fourniture=date(2027, 3, 1),
+                    formule_acheminement="CU4", commentaire="Offre à prix fixe souhaitée.")
+        pages = PdfReader(cotation_pdf(data, energies(data), complete=True)).pages
+        self.assertEqual(len(pages), 1)
+        text = pages[0].extract_text()
+        for value in ("72 MWh", "180 MWh", data["commentaire"], data["signataire_nom"]):
+            self.assertIn(value, text)
+        for point in data["delivery_points"]:
+            self.assertIn(point["reference_code"], text)
+
+    def test_three_dual_energy_sites_fit_one_page(self):
+        data = example()
+        electric, _, gas = data["delivery_points"]
+        data.update(signataire_nom="Martin", adresse_facturation="8 rue du Port",
+                    date_negociation=date(2027, 1, 18), heure_negociation=time(10),
+                    elec_nb_mois=24, gaz_debut_fourniture=date(2027, 3, 1),
+                    formule_acheminement="CU4")
+        data["delivery_points"] = [
+            dict(point, site_label=site, address=f"{i} rue des Prés, 87000 Limoges",
+                 reference_code=f"{10*i+j:014}", commentaire="Relève mensuelle")
+            for i, site in enumerate(["Atelier", "Dépôt", "Bureaux"], 1)
+            for j, point in enumerate([electric, gas])]
+        for complete in (True, False):
+            pages = PdfReader(cotation_pdf(data, energies(data), complete=complete)).pages
+            self.assertEqual(len(pages), 1)
+            text = pages[0].extract_text()
+            self.assertEqual("Relève mensuelle" in text, complete)
+            for point in data["delivery_points"]:
+                self.assertEqual(text.count(point["reference_code"]), 1)
+                self.assertEqual(text.count(point["address"]), 2)
 
     def test_long_list(self):
         data = example()

@@ -1,17 +1,25 @@
-"""Compact quote request with a separate, restricted partner version."""
+"""ALEO quote request with a separate, restricted partner version."""
 from datetime import time
+from decimal import Decimal
+import re
 from io import BytesIO
+from pathlib import Path
 from xml.sax.saxutils import escape
 
 from reportlab.lib.colors import HexColor
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
+from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.platypus import CondPageBreak, LongTable, Paragraph, SimpleDocTemplate, Spacer, TableStyle
 
 
 LABELS = {"electricite": "Électricité", "gaz": "Gaz"}
 NAVY = "#16344B"
-TEAL = "#006F70"
+BLUE = "#1269A2"
+TEAL = "#006F65"
+MUTED = "#496378"
+WIDTH = A4[0] - 80
+LOGO = Path(__file__).parent / "static" / "branding" / "aleo-conseils-logo.png"
 
 
 def energies(data):
@@ -33,15 +41,61 @@ def display(value):
     return escape(" ".join(str(value).split())) if value is not None else ""
 
 
-def fields(items):
-    return " &nbsp; / &nbsp; ".join(f"<b>{label}</b> {display(value)}"
-                                   for label, value in items if display(value))
+def car_mwh(value):
+    """Unqualified CRM entries are MWh. Preserve free text without guessing."""
+    raw = str(value).strip() if value is not None else ""
+    match = re.fullmatch(r"(\d+(?:\s\d{3})*(?:[.,]\d+)?)\s*([kmg]?wh)?(?:\s*/\s*an)?", raw, re.I)
+    if not match:
+        return raw
+    amount = Decimal("".join(match[1].split()).replace(",", "."))
+    unit = (match[2] or "MWh").lower()
+    amount = amount.scaleb({"wh": -6, "kwh": -3, "mwh": 0, "gwh": 3}[unit])
+    return format(amount.normalize(), "f").replace(".", ",") + " MWh"
 
 
 def paragraph(text, size=10, color=NAVY, bold=False):
     style = ParagraphStyle("brief", fontName="Helvetica-Bold" if bold else "Helvetica",
                            fontSize=size, leading=size+3, textColor=HexColor(color))
     return Paragraph(text, style)
+
+
+def grid(items, columns=3, background="#F0F5FA", accent=MUTED):
+    """Keep each label above its value, allowing long values to wrap."""
+    cells = [[paragraph(label, 9, accent, True), paragraph(display(value), 11)]
+             for label, value in items if display(value)]
+    if not cells:
+        return []
+    columns = min(columns, len(cells))
+    rows = [cells[i:i+columns] for i in range(0, len(cells), columns)]
+    rows[-1].extend([""] * (columns-len(rows[-1])))
+    style = TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), HexColor(background)),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 10),
+        ("TOPPADDING", (0, 0), (-1, -1), 5),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+        ("LINEABOVE", (0, 1), (-1, -1), 1, HexColor("#FFFFFF")),
+    ])
+    return [LongTable(rows, colWidths=[WIDTH/columns]*columns, style=style, splitInRow=1)]
+
+
+def lines(items, compact):
+    """Pair short conditions on multisite requests, keeping long notes readable."""
+    rows = []
+    free = 0
+    for label, value in items:
+        text = display(value)
+        if not text:
+            continue
+        field = f'<font color="{MUTED}">{label}</font> &nbsp; <b>{text}</b>'
+        width = stringWidth(label, "Helvetica", 10) + stringWidth(text, "Helvetica-Bold", 10) + 10
+        if compact and width <= free:
+            rows[-1] += " &nbsp; · &nbsp; " + field
+            free = 0
+        else:
+            rows.append(field)
+            free = WIDTH - 212 - 16 - 16 - width
+    return "<br/>".join(rows)
 
 
 def delivery_rows(data, energy, complete):
@@ -73,44 +127,58 @@ def delivery_rows(data, energy, complete):
                           ("Heure", point.get("heure_negociation")),
                           ("Marge souhaitée", point.get("marge_souhaitee")),
                           ("Commentaire", point.get("commentaire"))])
-        details = fields(items)
-        yield [paragraph(display(point.get("reference_code")) or "À préciser", 9, bold=True),
-               paragraph("<br/>".join(filter(None, [display(site), display(address)])) or "-", 9),
-               paragraph(details or "-", 9)]
+        reference = display(point.get("reference_code")) or "À préciser"
+        location = "<br/>".join(filter(None, [display(site), display(address)]))
+        if not single_site and display(site):
+            combined = reference + "  ·  " + display(site)
+            if stringWidth(combined, "Helvetica-Bold", 11) < 196:
+                reference, location = combined, display(address)
+        yield [[paragraph(reference, 11, bold=True), paragraph(location, 10, MUTED)],
+               paragraph(lines(items, not single_site) or "-", 10)]
 
 
 def cotation_pdf(data, scope, *, complete):
     stream = BytesIO()
     title = " et ".join(LABELS[key] for key in scope)
-    doc = SimpleDocTemplate(stream, pagesize=A4, leftMargin=30, rightMargin=30,
-                            topMargin=68, bottomMargin=45, pageCompression=1,
+    company = display(data.get("entreprise_nom") or data.get("client_name")) or "Entreprise à préciser"
+    doc = SimpleDocTemplate(stream, pagesize=A4, leftMargin=34, rightMargin=34,
+                            topMargin=86, bottomMargin=48, pageCompression=1,
                             title=f"Demande de cotation - {title}", author="ALEO Conseils")
 
     def frame(canvas, doc):
         width, height = A4
+        canvas.drawImage(str(LOGO), 33, height-72, 156.4, 60, mask="auto")
         canvas.setFillColor(HexColor(NAVY))
-        canvas.rect(0, height-54, width, 54, fill=1, stroke=0)
-        canvas.setFillColorRGB(1, 1, 1)
-        canvas.setFont("Helvetica-Bold", 17)
-        canvas.drawString(36, height-33, "Demande de cotation")
+        canvas.setFont("Helvetica-Bold", 19)
+        canvas.drawRightString(width-40, height-39, "Demande de cotation")
+        canvas.setFillColor(HexColor(BLUE))
         canvas.setFont("Helvetica", 11)
-        canvas.drawRightString(width-36, height-32, title)
+        reference = f"N° {data['id']}    /    {title}"
+        if doc.page > 1:
+            name = " ".join(str(data.get("entreprise_nom") or data.get("client_name") or "").split())
+            short = name[:34]
+            while short and canvas.stringWidth(short + "...    /    " + reference, "Helvetica", 11) > 350:
+                short = short[:-1]
+            if short:
+                reference = short + ("..." if short != name else "") + "    /    " + reference
+        canvas.drawRightString(width-40, height-57, reference)
+        canvas.setStrokeColor(HexColor("#46A4D9"))
+        canvas.line(40, height-76, width-40, height-76)
         canvas.setStrokeColor(HexColor("#CAD9DE"))
-        canvas.line(36, 37, width-36, 37)
+        canvas.line(40, 40, width-40, 40)
         canvas.setFillColor(HexColor(NAVY))
         canvas.setFont("Helvetica", 9)
         version = "Version intégrale" if complete else "Version partenaire"
-        canvas.drawString(36, 21, f"ALEO Conseils   /   Demande n° {data['id']}   /   {version}")
-        canvas.drawRightString(width-36, 21, f"Page {doc.page}")
+        canvas.drawString(40, 23, f"ALEO Conseils   /   Demande n° {data['id']}   /   {version}")
+        canvas.drawRightString(width-40, 23, f"Page {doc.page}")
 
-    story = [paragraph(display(data.get("entreprise_nom") or data.get("client_name")) or "Entreprise à préciser", 15, bold=True)]
-    identity = fields([("SIRET", data.get("siret")), ("NAF", data.get("code_naf")),
-                       ("Remise de l'offre", data.get("date_remise_offre"))])
-    if identity:
-        story.extend([Spacer(1, 5), paragraph(identity)])
+    story = [paragraph(company, 20, bold=True),
+             Spacer(1, 9)]
+    story.extend(grid([("SIRET", data.get("siret")), ("Code NAF", data.get("code_naf")),
+                       ("Remise de l'offre", data.get("date_remise_offre"))], accent=BLUE))
     if complete:
         groups = [
-            [("Facturation", "adresse_facturation")],
+            [("Adresse de facturation", "adresse_facturation")],
             [("Signataire", "signataire_nom"), ("Fonction", "fonction_signataire"),
              ("Téléphone", "signataire_tel"), ("Mobile", "signataire_mobile"),
              ("E-mail", "signataire_email")],
@@ -121,46 +189,62 @@ def cotation_pdf(data, scope, *, complete):
             [("Commentaire", "commentaire")],
         ]
         if list(scope) == energies(data):
-            groups.insert(1, [("Site", "site_nom"), ("Consommation", "adresse_consommation"),
-                              ("Fournisseur actuel", "fournisseur_actuel")])
+            # The CRM copies the first point into these legacy fields.
+            points = data.get("delivery_points") or []
+            first = points[0] if len(points) > 1 else {}
+            general = [("Site", "site_nom", "site_label"),
+                       ("Adresse de consommation", "adresse_consommation", "address"),
+                       ("Fournisseur actuel", "fournisseur_actuel", "supplier")]
+            groups.insert(1, [(label, key) for label, key, field in general
+                              if data.get(key) != first.get(field)])
         for group in groups:
-            line = fields([(label, data.get(key)) for label, key in group])
-            if line:
-                story.extend([Spacer(1, 5), paragraph(line)])
-        points = [p for p in data.get("delivery_points", []) if p.get("energy_type") in scope]
-        if points:
-            count = len(points)
-            story.extend([Spacer(1, 5), paragraph(f"{count} point{'s' if count > 1 else ''} de livraison", 10, TEAL, True)])
+            block = grid([(label, data.get(key)) for label, key in group], background="#F6F8FA")
+            if block:
+                story.extend([Spacer(1, 2), *block])
     else:
         story.extend([Spacer(1, 10), paragraph("Merci de préciser dans votre offre les prix HT, les conditions de fourniture et la durée de validité.")])
     for energy in scope:
         gas = energy == "gaz"
         prefix = "gaz_" if gas else "elec_"
         rows = list(delivery_rows(data, energy, complete))
-        story.extend([CondPageBreak(145), Spacer(1, 17), paragraph(LABELS[energy], 13, TEAL, True)])
-        terms = [("Début", "debut_fourniture"), ("Fin", "fin_fourniture"),
-                 ("Durée (mois)", "nb_mois"), ("Segment", "segment"), ("CAR", "car")]
+        color = TEAL if gas else BLUE
+        count = len(rows)
+        heading = f'{LABELS[energy]} &nbsp; <font size="10" color="{MUTED}">{count} point{"s" if count > 1 else ""} de livraison</font>'
+        terms = [("Début de fourniture", "debut_fourniture"), ("Fin de fourniture", "fin_fourniture"),
+                 ("Durée (mois)", "nb_mois"), ("Segment", "segment")]
         if complete:
             terms.append(("Fournisseur actuel", "fournisseur_actuel"))
         extra = [("Profil", "profil")] if gas else [
             ("Acheminement", "formule_acheminement"), ("Pointe", "pointe"),
             ("HPH", "hph"), ("HCH", "hch"), ("HPR", "hpr"), ("HCE", "hce")]
-        specs = fields([(label, data.get(prefix+key)) for label, key in terms] +
-                       [(label, data.get(key)) for label, key in extra])
-        if specs:
-            story.extend([Spacer(1, 4), paragraph(specs)])
-        headers = ["PCE" if gas else "PDL / PRM", "Site et adresse", "Conditions du point"]
-        rows.insert(0, [paragraph(h, 9, "#FFFFFF", True) for h in headers])
+        values = [("CAR", car_mwh(data.get(prefix+"car")))] + [
+            (label, data.get(prefix+key)) for label, key in terms] + [
+            (label, data.get(key)) for label, key in extra]
+        columns = 3
+        if len(data.get("delivery_points") or []) > 1:
+            values = [(label.replace(" de fourniture", ""), value) for label, value in values]
+            if all(stringWidth(display(v), "Helvetica", 11) <= WIDTH/5-16
+                   for _, v in values):
+                columns = 5
+        specs = grid(values, columns, background="#E7F5F1" if gas else "#EAF4FD", accent=color)
+        headers = ["Gaz · PCE et site" if gas else "Électricité · PDL / PRM et site", "Conditions du point"]
+        rows.insert(0, [paragraph(h, 10, "#FFFFFF", True) for h in headers])
         style = TableStyle([
-            ("BACKGROUND", (0, 0), (-1, 0), HexColor(TEAL)),
-            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [HexColor("#EFF5F7"), HexColor("#FFFFFF")]),
+            ("BACKGROUND", (0, 0), (-1, 0), HexColor(color)),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [HexColor("#FFFFFF"), HexColor("#F6F8FA")]),
+            ("LEFTPADDING", (0, 0), (-1, -1), 10),
             ("LINEBELOW", (0, 1), (-1, -1), .4, HexColor("#CAD9DE")),
             ("VALIGN", (0, 0), (-1, -1), "TOP"),
-            ("TOPPADDING", (0, 0), (-1, -1), 6),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+            ("TOPPADDING", (0, 0), (-1, -1), 5),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
         ])
-        story.append(LongTable(rows, colWidths=[105, 179, doc.width-296], style=style,
-                               repeatRows=1, splitInRow=1, spaceBefore=7))
+        widths = [212, WIDTH-212]
+        # Keep the section heading with its specifications and first delivery point.
+        first = LongTable(rows[:2], colWidths=widths, style=style)
+        section = [Spacer(1, 12), paragraph(heading, 16, color, True), Spacer(1, 6), *specs]
+        needed = sum(t.wrap(WIDTH, A4[1])[1] for t in [*section, first])
+        story.extend([CondPageBreak(min(needed, 690)), *section,
+                      LongTable(rows, colWidths=widths, style=style, repeatRows=1, splitInRow=1)])
     doc.build(story, onFirstPage=frame, onLaterPages=frame)
     stream.seek(0)
     return stream
