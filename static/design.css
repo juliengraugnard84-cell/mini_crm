@@ -6132,6 +6132,7 @@ body.crm-body.planning-page .modal-backdrop.show {
     overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
+    line-clamp: 2;
 }
 
 .crm-body.planning-page .planning-event-card-meta {
@@ -6235,6 +6236,7 @@ body.crm-body.planning-page .modal-backdrop.show {
 .crm-body.planning-page .fc .planning-calendar-event--dayGridMonth .planning-event-card-title {
     font-size: 13px;
     -webkit-line-clamp: 2;
+    line-clamp: 2;
 }
 
 .crm-body.planning-page .fc .planning-calendar-event--dayGridMonth .planning-event-card-meta {
@@ -6261,6 +6263,7 @@ body.crm-body.planning-page .modal-backdrop.show {
 .crm-body.planning-page .fc .planning-calendar-event--timeGridDay .planning-event-card-title {
     font-size: 15px;
     -webkit-line-clamp: 3;
+    line-clamp: 3;
 }
 
 .crm-body.planning-page .fc .planning-calendar-event--timeGridWeek .planning-event-card-meta,
@@ -6277,6 +6280,7 @@ body.crm-body.planning-page .modal-backdrop.show {
     font-size: 13px;
     line-height: 1.25;
     -webkit-line-clamp: 2;
+    line-clamp: 2;
 }
 
 .crm-body.planning-page .fc .planning-calendar-event.is-compact .planning-inline-badge,
@@ -6304,6 +6308,7 @@ body.crm-body.planning-page .modal-backdrop.show {
     font-size: 12px;
     line-height: 1.22;
     -webkit-line-clamp: 2;
+    line-clamp: 2;
 }
 
 .crm-body.planning-page .fc .planning-calendar-event.is-narrow .planning-event-card-meta {
@@ -6332,6 +6337,7 @@ body.crm-body.planning-page .modal-backdrop.show {
     font-size: 11px;
     line-height: 1.18;
     -webkit-line-clamp: 3;
+    line-clamp: 3;
 }
 
 .crm-body.planning-page .fc .planning-calendar-event.is-tight .planning-event-card-meta {
@@ -6363,6 +6369,7 @@ body.crm-body.planning-page .modal-backdrop.show {
     font-size: 11px;
     line-height: 1.15;
     -webkit-line-clamp: 2;
+    line-clamp: 2;
 }
 
 .crm-body.planning-page .fc .planning-calendar-event.is-micro .planning-event-card-meta {
@@ -6405,5 +6412,6 @@ body.crm-body.planning-page .modal-backdrop.show {
     .crm-body.planning-page .fc .planning-calendar-event--timeGridDay .planning-event-card-title {
         font-size: 14px;
         -webkit-line-clamp: 2;
+        line-clamp: 2;
     }
 }

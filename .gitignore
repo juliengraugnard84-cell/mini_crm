@@ -38,6 +38,15 @@ uploads/
 chat_uploads/
 *.log
 
+# Exemples PDF et fichiers de vérification locaux
+/output/pdf/exemple-cotation-multisite.pdf
+/tmp/pdfs/*-qa/
+/tmp/pdfs/statement-qa*.png
+/tmp/pdfs/statement-qa.pdf
+/tmp/architecture-finance.txt
+/tmp/revenue-*-before-date-fix.json
+/tmp/verify_statement_pdf.py
+
 # ======================
 # Front / JS
 # ======================
