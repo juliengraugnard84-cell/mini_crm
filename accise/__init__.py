@@ -50,8 +50,8 @@ def register_accise(crm):
         if crm.app.config.get('SECRET_KEY') == 'dev_key' and not crm.app.testing:
             abort(503)
         with crm.get_db().cursor() as cur:
-            cur.execute("SELECT to_regclass('accise_dossiers')")
-            if not cur.fetchone()[0]:
+            cur.execute("SELECT to_regclass('accise_dossiers'),to_regclass('accise_jobs')")
+            if not all(cur.fetchone()):
                 return 'Synergy Accise nécessite la migration administrateur.', 503
 
     @bp.after_request
@@ -196,4 +196,6 @@ def register_accise(crm):
             abort(404)
         return redirect(url_for('accise.detail',case_id=case_id,_anchor=section))
 
+    from .documents import register_documents
+    register_documents(bp, crm)
     crm.app.register_blueprint(bp)

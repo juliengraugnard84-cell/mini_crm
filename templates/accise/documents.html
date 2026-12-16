@@ -1,0 +1,48 @@
+{% extends 'accise/layout.html' %}
+{% block workspace %}
+<section class="acc-box">
+  <a href="{{ url_for('accise.detail', case_id=case.id) }}">← {{ case.entreprise }} · Dossier n° {{ case.id }}</a>
+  <h2>Documents et analyse</h2>
+  <form method="post" enctype="multipart/form-data" id="acc-upload">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label class="acc-drop">Déposez vos fichiers ici ou sélectionnez-les
+      <input type="file" name="documents" multiple required accept=".pdf,.zip,.xlsx,.xls,.csv,.png,.jpg,.jpeg">
+      <small>PDF, ZIP, Excel, CSV, JPEG ou PNG · {{ limit }} Mo par envoi · 300 entrées maximum par archive, sans ZIP imbriqué</small>
+    </label>
+    <div class="acc-actions"><button class="btn btn-primary">Importer et analyser</button>
+    <span role="status" id="acc-selection"></span></div>
+  </form>
+</section>
+<section class="acc-box" id="acc-progress" data-url="{{ url_for('accise.document_progress',case_id=case.id) }}" data-pending="{{ counts.restant }}">
+  <h2>Traitement local</h2>
+  <div class="acc-chips" aria-live="polite">
+  {% for k,label in [('total','Fichiers actifs'),('classes','Classés'),('analyses','Textes extraits'),('restant','À traiter'),('erreurs','Erreurs'),('verifier','À contrôler')] %}
+    <span>{{ label }} · <b data-count="{{ k }}">{{ counts[k] }}</b></span>
+  {% endfor %}
+  </div>
+  <p>Les archives comptent comme fichiers actifs. Les suggestions de classement restent à vérifier.</p>
+  <p id="acc-refresh" role="status"></p>
+  <a href="{{ url_for('accise.documents',case_id=case.id) }}">Actualiser la liste</a>
+</section>
+{% for active,title in [(true,'Pièces du dossier'),(false,'Versions précédentes et retraits')] %}
+{% set group=rows|selectattr('etat','equalto','actif')|list if active else rows|rejectattr('etat','equalto','actif')|list %}
+{% if group %}
+<section class="acc-box">
+  <h2>{{ title }} · {{ group|length }}</h2>
+  <div class="acc-scroll"><table>
+  <thead><tr><th>Original</th><th>Classement</th><th>Traitement</th><th>Contrôle</th></tr></thead>
+  <tbody>{% for r in group %}<tr>
+    <td><a href="{{ url_for('accise.document',case_id=case.id,key=r.id) }}">{{ r.nom }}</a>
+    <small>N° {{ r.id }} · v{{ r.version }} · {{ fr(r.cree_le) }}{% if r.archive_id %} · ZIP n° {{ r.archive_id }}{% endif %}</small></td>
+    <td>{{ kinds[r.categorie] }}<small>{{ r.fournisseur or '' }} {{ r.numero or '' }} {{ r.annee or '' }}</small></td>
+    <td>{{ {'termine':'Terminé','attente':'En attente','traitement':'En cours','annule':'Annulé','erreur':'Erreur'}[r.statut] }}
+      {% if r.total_zip %}<small>{{ r.position_zip }}/{{ r.total_zip }} · {{ r.doublons }} doublon(s)</small>{% endif %}
+      {% if r.erreur %}<small class="acc-warn">{{ r.erreur }}</small>{% endif %}</td>
+    <td>{% if not active %}{{ 'Retiré' if r.etat=='retire' else 'Remplacé' }}
+        {% elif r.extension!='zip' %}{{ 'Classement vérifié' if r.verifie else 'À vérifier' }}{% endif %}
+        {% if r.similaire %}<small class="acc-warn">Numéro ou texte similaire</small>{% endif %}</td>
+  </tr>{% endfor %}</tbody></table></div>
+</section>
+{% endif %}{% endfor %}
+<script src="{{ url_for('static',filename='accise.js') }}" defer></script>
+{% endblock %}

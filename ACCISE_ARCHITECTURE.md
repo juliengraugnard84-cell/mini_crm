@@ -11,4 +11,10 @@ La fiche administrative est un instantané par dossier. Plusieurs dossiers peuve
 
 La rubrique commerciale Dossiers CSPE conserve ses règles et ses données. Les modules Finance et commissions ne reçoivent aucun enregistrement Accise. Les synchronisations crm_sync et document_sync ne transportent aucune table ou pièce Accise.
 
-Pour la phase 2, prévoir un préfixe privé accise/ et une file PostgreSQL avec réservation atomique, reprise, limites de mémoire, dédoublonnage et indicateurs de progression. Valider le dimensionnement sur Render avant d’autoriser le traitement de lots.
+## Phase 2
+
+Les routes de accise/documents.py héritent du contrôle du Blueprint. intake.py vérifie le lot, les signatures et les inventaires, attribue des clés opaques sous accise/<dossier>/originaux/ et vérifie les empreintes en lecture. Le classement reste en base pour permettre les corrections sans copie des originaux. Les entreprises autonomes n’ont pas nécessairement d’identifiant commercial.
+
+jobs.py utilise une connexion dédiée, un verrou consultatif PostgreSQL de session et un seul traitement à la fois, sans Redis. La file est réveillée après un dépôt, une relance ou à la consultation d’une liste en attente. Après arrêt du serveur, rouvrir les documents pour reprendre. Les ZIP sont traités par lots de douze entrées. Chaque entrée est validée et enregistrée avec sa position de reprise. Les documents attendent leur tour sans monopoliser une requête HTTP. La réception et la copie des originaux restent synchrones.
+
+extract.py tourne dans un sous-processus Python avec environnement réduit et délai de 100 secondes par pièce. L’OCR a un délai de 22 secondes par page. Sous Linux, les plafonds supplémentaires sont 768 Mio d’espace virtuel et 80 secondes CPU. La classification est indicative, fondée sur le texte et le nom du fichier. Le contrôle par page distingue PDF natif et OCR. Les montants, consommations et cases comptables relèvent de la phase 3.

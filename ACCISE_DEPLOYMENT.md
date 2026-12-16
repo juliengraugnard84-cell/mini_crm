@@ -16,3 +16,11 @@ Les tests de tests/test_accise.py créent un schéma temporaire au nom aléatoir
 Aucun déploiement autorisé. L’application Gunicorn reste désactivée par défaut. Ne pas utiliser le script local pour Render. Avant une éventuelle production, vérifier les ressources et les secrets, préparer une sauvegarde restaurable, tester la restauration sur environnement isolé et faire approuver la migration SQL et sa fenêtre. Exécuter alors le SQL dans une transaction avec délai de verrouillage court, vérifier les sept tables et les droits, activer ACCISE_ENABLED uniquement après validation explicite.
 
 En cas d’incident, désactiver le module, redémarrer puis revenir à la version applicative précédente si nécessaire. Conserver les tables et isoler les écritures postérieures à la sauvegarde. Toute restauration de production demande une décision distincte. Ne pas fusionner automatiquement la branche.
+
+## Passage à la phase 2
+
+Appliquer la mise à jour des dépendances du CRM dans son environnement virtuel avec `venv\Scripts\python.exe -m pip install -r requirements.txt`. Puis relancer `python migrate_accise.py --local` et vérifier la présence de dix tables, dont accise_jobs, avant de redémarrer le lanceur local.
+
+Le lecteur utilise PDFium, Pillow, openpyxl avec defusedxml, xlrd et le module csv. Pour les scans, il appelle Tesseract avec le modèle fra. Le poste de recette utilise le binaire Windows déjà installé et le fichier instance/local_crm/ocr/fra.traineddata obtenu depuis le dépôt officiel tesseract-ocr/tessdata_fast. Ce fichier n’est pas livré avec Git. Empreinte SHA-256 vérifiée sur le téléchargement local : ced037562e8c80c13122dece28dd477d399af80911a28791a66a63ac1e3445ca.
+
+Variables facultatives : ACCISE_TESSERACT pour le chemin de l’exécutable, ACCISE_TESSDATA pour le dossier du modèle et ACCISE_OCR_ENABLED pour l’activation. OCR actif par défaut en local, inactif sur les autres environnements. Le mode distant reste à qualifier. Avant tout déploiement, vérifier les ressources, les durées, le modèle français, les limites d’envoi, la protection du bucket et la restauration conjointe de PostgreSQL et des objets. Aucun service supplémentaire requis pour la recette locale.

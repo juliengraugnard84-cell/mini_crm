@@ -25,5 +25,9 @@
 .acc .acc-months{grid-template-columns:repeat(auto-fit,minmax(60px,1fr));font-size:13px}
 .acc progress{accent-color:#087a73;max-width:100%}
 .acc-months progress{display:block;width:100%}
+.acc .acc-drop{display:block;border:2px dashed #87a7be;border-radius:12px;padding:24px;background:#f4f9fe;cursor:pointer}
+.acc .acc-drop.over{border-color:#087a73;background:#e6f8f2}
+.acc .acc-drop input{margin:12px 0}
+.acc td:first-child{min-width:145px;max-width:330px}
 .acc pre{max-height:300px;background:#f4f8fc;padding:14px;white-space:pre-wrap}
 @media(max-width:900px){.acc-cards{grid-template-columns:repeat(2,1fr)}.acc-cards>div{margin-bottom:0}.acc-cards{margin-bottom:16px}}

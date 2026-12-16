@@ -15,3 +15,15 @@ La migration accise_migration.sql est transactionnelle via migrate_accise.py. El
 La création prend un verrou transactionnel partagé entre créations pour contrôler les doublons. Les autres écritures verrouillent la ligne du dossier et contrôlent sa révision. Les contrôles de chevauchement reposent sur ce verrou et les intervalles PostgreSQL. Passer par les services du module pour conserver les contrôles et la traçabilité.
 
 Sauvegarde et retour arrière dans ACCISE_DEPLOYMENT.md. Les identifiants sont vérifiés en longueur et en cohérence, sans certification de leur existence.
+
+## Phase 2 · pièces et extraction
+
+Le même script applique aussi accise_documents.sql dans la transaction de migration.
+
+| Table | Fonction |
+|---|---|
+| accise_documents | Identifiant du dossier, auteur du dépôt, empreinte SHA-256, clé privée, format, version, original précédent, archive parente, statut du document et classement corrigé |
+| accise_extractions | Texte par page ou feuille, méthode, empreinte du texte normalisé, proposition automatique et version du moteur |
+| accise_jobs | File persistante, tentatives, progression dans le ZIP, compte des doublons, erreurs et reprise |
+
+Une empreinte binaire active est unique par dossier. Les correspondances de texte et de numéro sont indicatives. Les retraits sont logiques et les anciennes versions restent consultables. Aucun effacement physique automatique. Le dossier et le compteur sont liés par une clé composite, les liens aux exercices sont en outre vérifiés par le service. Les modifications documentaires figurent dans accise_historique.

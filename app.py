@@ -906,6 +906,12 @@ def s3_upload_fileobj(fileobj, bucket: str, key: str):
 # URL SIGNÉE
 # =========================================================
 
+def is_accise_key(key):
+    parts = (key or "").replace("\\", "/").split("/")
+    first = next((p for p in parts if p and p != "."), "")
+    return first.rstrip(". ").casefold() == "accise"
+
+
 def s3_presigned_url(
     key: str,
     expires_in: int = 3600,
@@ -914,6 +920,8 @@ def s3_presigned_url(
     """
     Génère une URL signée (lecture privée).
     """
+    if not key or is_accise_key(key):
+        return ""
     if LOCAL_MODE or not s3 or not AWS_BUCKET:
         return ""
 
@@ -1248,7 +1256,7 @@ def can_access_document_key(key: str) -> bool:
         - pas d’accès aux documents globaux admin-only : clients/global/*
     """
 
-    if not key:
+    if not key or is_accise_key(key):
         return False
 
     user = session.get("user") or {}
@@ -2116,7 +2124,7 @@ def list_chat_recipients(current_user_id: int):
 
 
 def can_access_chat_file_key(key: str) -> bool:
-    if not key:
+    if not key or is_accise_key(key):
         return False
 
     user = session.get("user") or {}
@@ -2477,7 +2485,7 @@ def dashboard():
             items = s3_list_all_objects(AWS_BUCKET)
             total_docs = len([
                 i for i in items
-                if i.get("Key") and not i["Key"].endswith("/")
+                if i.get("Key") and not i["Key"].endswith("/") and not i["Key"].startswith("accise/")
             ])
         except Exception:
             total_docs = 0

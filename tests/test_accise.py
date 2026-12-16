@@ -35,7 +35,7 @@ class DomainTests(unittest.TestCase):
         self.assertIsNone(urgency(None,today))
 
 
-class AcciseTests(unittest.TestCase):
+class AcciseDatabase(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         path = local_crm.STATE/'settings.json'
@@ -110,6 +110,7 @@ class AcciseTests(unittest.TestCase):
         self.assertEqual(result.status_code,302)
         self.assertTrue(result.location.endswith('/1'))
 
+class AcciseTests(AcciseDatabase):
     def test_admin_only_every_route(self):
         self.create()
         for uid,role in [(2,'commercial'),(2,'admin'),(1,'commercial')]:

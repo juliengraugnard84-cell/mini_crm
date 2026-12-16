@@ -26,4 +26,12 @@ Utiliser « Modifier la fiche » pour mettre à jour le statut et les coordonné
 
 Les graphiques comptent les ouvertures de dossiers par mois et année. Les pièces attendues regroupent les statuts en attente de documents et incomplet. Les dossiers clôturés ne déclenchent plus de rappel.
 
-Aucune conclusion fiscale n’est disponible. Import de documents, analyse, formulaires, remboursement et facturation restent à développer. Les données locales Accise ne sont pas envoyées par la synchronisation commerciale.
+## Documents et analyse
+
+1. Depuis le dossier, choisir « Documents et analyse ». Glisser plusieurs pièces ou une archive dans la zone de dépôt, puis choisir « Importer et analyser ». Pour un grand dossier, privilégier un ZIP. Limites de 50 Mio par requête, formulaire compris, 300 entrées et 200 Mio décompressés par archive. Pas d’archives imbriquées ni protégées par mot de passe.
+2. Suivre la progression. La page actualise les compteurs toutes les trois secondes pendant le traitement. Après interruption, rouvrir cette rubrique. Les doublons binaires actifs sont écartés. En cas de texte ou de numéro similaire, comparer les pièces avant tout retrait.
+3. Cliquer sur le nom pour consulter les pages, les feuilles ou le texte OCR. Télécharger l’original pour le comparer. Un lien expiré se renouvelle en rechargeant la page. Pour un ZIP partiellement lu, les pièces déjà importées restent disponibles. Corriger l’archive si nécessaire et redéposer un nouveau ZIP.
+4. Vérifier la catégorie, le fournisseur et le numéro suggérés. Compléter l’établissement, le compteur, l’exercice et l’année. Saisir un motif puis enregistrer. Cette validation porte uniquement sur le classement. Les erreurs de lecture permettent une relance ou un classement manuel.
+5. Pour une correction de fichier, déposer une nouvelle version sur la fiche de la pièce. Pour écarter un original, utiliser le retrait motivé. Les versions antérieures et les retraits restent consultables. Les pièces issues d’un ZIP se gèrent individuellement.
+
+Les données locales ne sont pas synchronisées avec Render. L’extraction détaillée des données énergétiques et comptables, les conclusions fiscales, la génération des formulaires et la facturation ne sont pas encore disponibles.

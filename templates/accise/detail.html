@@ -32,7 +32,10 @@
 <section class="acc-box">
   <div class="acc-head"><div><small>Dossier n° {{ case.id }} · {{ statuses[case.statut] }} · Ouvert le {{ fr(case.ouverture) }}</small>
   <h2>{{ case.entreprise }}</h2></div>
-  <a class="btn btn-outline-primary" href="{{ url_for('accise.form',case_id=case.id) }}">Modifier la fiche</a></div>
+  <div class="acc-actions">
+    <a class="btn btn-primary" href="{{ url_for('accise.documents',case_id=case.id) }}">Documents et analyse</a>
+    <a class="btn btn-outline-primary" href="{{ url_for('accise.form',case_id=case.id) }}">Modifier la fiche</a>
+  </div></div>
   <p>SIREN {{ fr(case.siren) }} · {{ case.secteur or 'Activité à compléter' }}</p>
   {% if case.limite %}<p class="{{ 'acc-warn' if alert }}">Échéance manuelle du {{ fr(case.limite) }} · {{ case.source_limite }} {{ alert or '' }}</p>{% endif %}
   <details><summary>Entreprise et contacts</summary>

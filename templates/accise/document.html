@@ -1,0 +1,71 @@
+{% extends 'accise/layout.html' %}
+{% macro hidden(action) %}
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="revision" value="{{ doc.revision }}">
+<input type="hidden" name="action" value="{{ action }}">
+{% endmacro %}
+{% macro reason() %}<label>Motif de l’opération<input name="motif" required maxlength="5000"></label>{% endmacro %}
+{% block workspace %}
+<section class="acc-box">
+  <a href="{{ url_for('accise.documents',case_id=case.id) }}">← Documents · {{ case.entreprise }}</a>
+  <h2>{{ doc.nom }}</h2>
+  <p>Pièce n° {{ doc.id }} · Version {{ doc.version }} · {{ fr(doc.cree_le) }} · {{ doc.taille }} octets</p>
+  <small>SHA-256 · {{ doc.sha256 }}</small>
+  <div class="acc-actions">
+  <a class="btn btn-outline-primary" href="{{ url_for('accise.original',case_id=case.id,key=doc.id,jeton=signed) }}">Télécharger l’original</a>
+  <small>Lien valable 5 minutes. Rechargez la page pour le renouveler.</small>
+  </div>
+  {% for link in related %}<p><a href="{{ url_for('accise.document',case_id=case.id,key=link.id) }}">Pièce associée n° {{ link.id }} · {{ link.nom }} · v{{ link.version }}</a></p>{% endfor %}
+  {% if doc.erreur %}<p class="acc-warn">{{ doc.erreur }}</p>{% endif %}
+  {% if doc.statut in ['attente','traitement'] %}<p>Traitement en cours. <a href="">Actualiser</a></p>{% endif %}
+  {% if doc.total_zip %}<p>{{ doc.position_zip }} entrées traitées sur {{ doc.total_zip }} · {{ doc.doublons }} doublon(s)</p>{% endif %}
+</section>
+{% if extraction %}
+<section class="acc-box">
+  <h2>Lecture du document</h2>
+  <p>Proposition automatique · {{ kinds[extraction.proposition.categorie] }} · {{ extraction.proposition.fournisseur or 'Fournisseur à vérifier' }}</p>
+  <p>Vérifiez les données sur l’original, notamment les textes issus de la reconnaissance optique.</p>
+  {% for p in extraction.pages %}
+  <details {{ 'open' if loop.first }}><summary>{{ 'Feuille' if p.methode in ['xlsx','xls'] else 'Page' }} {{ p.page }} · {{ p.methode|upper }}</summary>
+  <pre>{{ p.texte or 'Page sans texte lisible' }}</pre></details>
+  {% endfor %}
+</section>
+{% endif %}
+{% if doc.etat=='actif' %}
+{% if doc.statut=='erreur' %}
+<form method="post" class="acc-box">{{ hidden('relancer') }}{{ reason() }}
+  <button class="btn btn-primary mt-2">Relancer le traitement</button></form>
+{% endif %}
+{% if doc.extension!='zip' and doc.statut in ['termine','erreur'] %}
+<section class="acc-box">
+  <h2>Vérifier le classement</h2>
+  <form method="post" class="acc-grid">{{ hidden('classer') }}
+    <label>Type<select name="categorie">{% for k,v in kinds.items() if k!='archive' %}<option value="{{ k }}" {{ 'selected' if doc.categorie==k }}>{{ v }}</option>{% endfor %}</select></label>
+    <label>Fournisseur<input name="fournisseur" value="{{ doc.fournisseur or '' }}"></label>
+    <label>Numéro de facture<input name="numero" value="{{ doc.numero or '' }}"></label>
+    <label>Année de consommation<input type="number" name="annee" min="1900" max="2200" value="{{ doc.annee or '' }}"></label>
+    {% for k,label in [('etablissement','Établissement'),('compteur','Compteur'),('exercice','Exercice fiscal')] %}
+    <label>{{ label }}<select name="{{ k }}_id"><option value="">Non attribué</option>
+      {% for item in options[k~'s'] %}<option value="{{ item.id }}" {{ 'selected' if item.id==doc[k~'_id'] }}>
+      {% if k=='etablissement' %}{{ item.nom }} · {{ item.siret }}{% elif k=='compteur' %}{{ item.reference }}{% else %}{{ fr(item.debut) }} au {{ fr(item.fin) }}{% endif %}</option>{% endfor %}
+    </select></label>
+    {% endfor %}
+    {{ reason() }}<div><button class="btn btn-primary">Enregistrer le classement</button></div>
+  </form>
+</section>
+{% endif %}
+<section class="acc-box">
+  {% if doc.extension!='zip' %}
+  <details><summary>Déposer une nouvelle version</summary>
+  <form method="post" enctype="multipart/form-data" class="acc-grid">{{ hidden('remplacer') }}
+  <label>Nouvel original<input name="fichier" type="file" required accept=".pdf,.xls,.xlsx,.csv,.jpg,.jpeg,.png"></label>
+  {{ reason() }}<div><button class="btn btn-primary">Remplacer et conserver la version actuelle</button></div></form></details>
+  {% endif %}
+  <details><summary>Retirer des pièces actives</summary>
+    <p>L’original reste disponible dans l’historique. Le retrait d’une archive laisse les pièces déjà importées dans le dossier.</p>
+    <form method="post" class="acc-grid">{{ hidden('retirer') }}{{ reason() }}
+    <div><button class="btn btn-outline-danger">Confirmer le retrait</button></div></form>
+  </details>
+</section>
+{% endif %}
+{% endblock %}
