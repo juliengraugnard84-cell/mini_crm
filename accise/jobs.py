@@ -24,8 +24,10 @@ KINDS = dict(facture='Facture d’électricité', regularisation='Facture de ré
 RULES = (
     ('decision',r'decision.{0,30}remboursement|avis de remboursement'),
     ('mandat',r'\bmandat\b|procuration'), ('attestation',r'attestation'),
-    ('activite',r'kbis|justificatif d.activite'), ('formulaire',r'3310.tic|2040.tic|cerfa'),
-    ('liasse',r'liasse fiscale|\b(?:2050|2033)\b'), ('resultat',r'compte de resultat'),
+    ('activite',r'kbis|justificatif d.activite'), ('formulaire',r'3310.tic|2040.tic'),
+    ('liasse',r'liasse fiscale|\b(?:205[02]|2033)[- ](?:sd|[ab])\b|'
+              r'(?:dgfip|cerfa|liasse|bilan)\D{0,15}(?:205[02]|2033)\b|^(?:205[02]|2033)(?:\.pdf|$)'),
+    ('formulaire',r'cerfa'), ('resultat',r'compte de resultat'),
     ('annexe',r'annexe comptable'), ('bilan',r'\bbilan\b'),
     ('avoir',r'\bfacture d.avoir\b|(?:^|\n)\s*avoir\b'),
     ('regularisation',r'facture de regularisation|regularisation de consommation'),
@@ -63,7 +65,7 @@ def classify(pages, name):
     return dict(categorie=kind, fournisseur=supplier, numero=number),content
 
 
-def analyze(crm, data, ext):
+def analyze(crm, data, ext, preview=None):
     env = {k:v for k,v in os.environ.items() if k.upper() in
            ('PATH','SYSTEMROOT','WINDIR','TEMP','TMP','LANG','ACCISE_TESSERACT','ACCISE_TESSDATA')}
     env['OMP_THREAD_LIMIT']='1'
@@ -73,11 +75,16 @@ def analyze(crm, data, ext):
         env.setdefault('ACCISE_TESSDATA',str(model))
     binary = Path(crm.app.root_path)/'venv'/'Scripts'/'python.exe'
     python = str(binary) if crm.LOCAL_MODE and os.name=='nt' and binary.is_file() else sys.executable
-    result = subprocess.run([python,'-I',str(Path(__file__).with_name('extract.py')),ext],
+    command = [python,'-I',str(Path(__file__).with_name('extract.py')),ext]
+    if preview:
+        command.append(str(preview))
+    result = subprocess.run(command,
                             input=data,capture_output=True,env=env,timeout=100,
                             creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
     if result.returncode:
         raise files.InvalidFile('Lecteur interrompu. Vérifiez la taille et les dépendances.')
+    if preview and result.stdout.startswith(b'\x89PNG'):
+        return result.stdout
     payload = json.loads(result.stdout)
     if 'error' in payload:
         raise files.InvalidFile(payload['error'])

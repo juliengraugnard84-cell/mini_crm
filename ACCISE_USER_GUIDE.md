@@ -34,4 +34,12 @@ Les graphiques comptent les ouvertures de dossiers par mois et année. Les pièc
 4. Vérifier la catégorie, le fournisseur et le numéro suggérés. Compléter l’établissement, le compteur, l’exercice et l’année. Saisir un motif puis enregistrer. Cette validation porte uniquement sur le classement. Les erreurs de lecture permettent une relance ou un classement manuel.
 5. Pour une correction de fichier, déposer une nouvelle version sur la fiche de la pièce. Pour écarter un original, utiliser le retrait motivé. Les versions antérieures et les retraits restent consultables. Les pièces issues d’un ZIP se gèrent individuellement.
 
-Les données locales ne sont pas synchronisées avec Render. L’extraction détaillée des données énergétiques et comptables, les conclusions fiscales, la génération des formulaires et la facturation ne sont pas encore disponibles.
+## Contrôle énergie et comptabilité
+
+1. Renseigner les compteurs et les exercices du dossier. Dans « Documents et analyse », ouvrir chaque pièce et enregistrer son classement après vérification.
+2. Ouvrir « Contrôle énergie et comptabilité » dans le dossier. Choisir « Contrôler ». Comparer chaque proposition avec l’original. Le lien de page mène au texte et, pour les PDF et images, à l’aperçu. Pour un tableur, vérifier également les colonnes du fichier téléchargé.
+3. Vérifier les dates incluses, le compteur à 14 chiffres ou l’exercice, les unités, les signes et les pages. Pour une facture multisite ou plusieurs périodes, enregistrer une ligne puis choisir la ligne suivante et relire la page voulue. Ne pas répéter le total de la facture sur chaque site. Vérifier les lignes de taxe séparément. Un poste comptable peut être exclu de la sélection.
+4. Indiquer un motif. Garder un brouillon en cas de doute. Après comparaison avec l’original, cocher la confirmation et valider. Une correction crée une nouvelle version. Un brouillon ou une ligne écartée suspend la version précédente. Après reclassement, vérifier à nouveau les données.
+5. Examiner les périodes à compléter et filtrer les cumuls par site ou compteur. Les relevés ne remplacent pas une facture. Les pièces en chevauchement ou en doublon possible sont suspendues. Les avoirs et régularisations sont isolés pour rapprochement manuel. Les périodes ventilées sans détail sont estimées. Les montants comptables restent séparés par source.
+
+Les données locales ne sont pas synchronisées avec Render. Les conclusions fiscales, formulaires et facturation restent hors périmètre.

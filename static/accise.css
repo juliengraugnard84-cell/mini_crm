@@ -1,4 +1,16 @@
 .acc{max-width:1280px;margin:auto;color:#183852;overflow-wrap:anywhere}
+.acc-review{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.acc-source{position:sticky;top:76px;max-height:calc(100vh - 100px);overflow:auto}
+.acc-source img{width:100%;height:auto}
+.acc-source pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+.acc-field{display:grid;grid-template-columns:minmax(0,1fr) 76px;gap:6px 12px;padding:12px 0;border-bottom:1px solid #e4ecf1}
+.acc-field small,.acc-field .acc-check{grid-column:1/-1}
+.acc .acc-check{display:flex;gap:8px;align-items:center;margin:10px 0}
+.acc-grid-scroll{overflow:auto;max-height:55vh}
+.acc-grid-scroll table{width:100%}
+.acc-grid-scroll th{position:sticky;top:0;background:#eff5fa;z-index:1}
+.acc-grid-scroll :is(td,th){padding:10px;border-bottom:1px solid #e4ecf1;font-size:14px}
+@media(max-width:850px){.acc-review{grid-template-columns:minmax(0,1fr)}.acc-source{top:0;max-height:33vh;z-index:2}}
 .acc-head,.acc nav,.acc-actions,.acc-chips{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
 .acc-head{justify-content:space-between;margin-bottom:18px}
 .acc .acc-head h1{font-size:clamp(24px,3vw,34px);margin:5px 0}

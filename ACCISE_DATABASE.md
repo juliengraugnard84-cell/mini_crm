@@ -1,4 +1,8 @@
-# Base de données, phase 1
+# Base de données de Synergy Accise
+
+## Contrôles de phase 3
+
+Le script accise_controls.sql ajoute accise_controles. Chaque écriture crée une version unique par pièce et ligne avec auteur, horodatage, statut, motif, révision documentaire, contexte, propositions sourcées et saisie. Les décimales sont conservées sous forme de chaînes dans JSONB puis traitées en Decimal. La version réglementaire reste nulle. L’historique métier est écrit dans la même transaction sous verrou du dossier. Les cumuls sont reconstruits à la lecture et ne modifient pas les consommations manuelles.
 
 La migration accise_migration.sql est transactionnelle via migrate_accise.py. Elle crée sept tables dans PostgreSQL et ne modifie aucune ligne du CRM. L’installation répétée sur cette version est idempotente. Une évolution du schéma exigera une migration distincte.
 

@@ -23,6 +23,15 @@ Sources prioritaires à consulter pour chaque période
 
 La phase 2 conserve les originaux, versions et lectures par page ou feuille. Le classement validé par l’administrateur ne valide ni une assiette, ni un taux, ni un droit à remboursement. En cas de doublon possible, de lecture incertaine ou de rattachement ambigu, comparer les originaux et faire confirmer le choix avant toute exploitation. Les essais synthétiques ne valent pas validation réglementaire. Aucune règle ou formulaire activé.
 
+## Repérage documentaire · phase 3
+
+Références consultées pour les intitulés et les numéros de cases du millésime 2026 uniquement, sans activation de formulaire ni de règle.
+
+- [DGFiP, série 2050, page 3 du compte de résultat 2052](https://www.impots.gouv.fr/sites/default/files/formulaires/2050-liasse/2026/2050-liasse_5320.pdf#page=3)
+- [DGFiP, série 2033, page 2 du compte de résultat simplifié](https://www.impots.gouv.fr/sites/default/files/formulaires/2033-sd/2026/2033-sd_5394.pdf#page=2)
+
+Vérifier manuellement le millésime, la colonne, le signe, les unités et le périmètre. Les ventes et productions ne constituent pas une formule fiscale. La valeur ajoutée comptable et la CVAE ne sont pas reprises automatiquement. Valider séparément les définitions applicables, les ventilations réglementaires et le traitement des avoirs avant tout usage fiscal. Aucun taux activé, aucune conclusion d’éligibilité.
+
 ## Bibliothèque prévue
 
 Contrôler la référence, le numéro CERFA éventuel, la notice, le millésime, la validité, la procédure et le périmètre de chacune des références demandées.

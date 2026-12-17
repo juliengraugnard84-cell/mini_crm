@@ -1,0 +1,46 @@
+{% extends 'accise/layout.html' %}
+{% block workspace %}
+<section class="acc-box">
+  <a href="{{ url_for('accise.detail',case_id=case.id) }}">← {{ case.entreprise }}</a>
+  <div class="acc-actions"><h2>Contrôle énergie et comptabilité</h2>
+  <a class="btn btn-outline-primary" href="{{ url_for('accise.documents',case_id=case.id) }}">Gérer les pièces</a></div>
+  <p>Vérifiez les sources puis validez chaque ligne. Les cumuls sont provisoires et ne déterminent aucun droit fiscal.</p>
+  <div class="acc-grid-scroll"><table>
+  <thead><tr><th>Pièce</th><th>Période</th><th>Contrôle</th><th>Action</th></tr></thead><tbody>
+  {% for r in rows %}
+    <tr><td><a href="{{ url_for('accise.document',case_id=case.id,key=r.id) }}">#{{ r.id }} · {{ r.nom }}</a> · ligne {{ r.ligne }}</td>
+    <td>{% if r.saisie and r.statut!='à revoir' %}{{ r.saisie.debut }} → {{ r.saisie.fin }}{% else %}—{% endif %}</td>
+    <td>{{ {'valide':'Validé','ecarte':'Écarté','brouillon':'Brouillon','à revoir':'À revoir'}.get(r.statut,'À contrôler') }}</td>
+    <td>{% if r.traitement=='termine' and r.categorie!='inconnu' and (not r.compta or r.ligne==1) %}
+      <a href="{{ url_for('accise.review',case_id=case.id,key=r.id,line=r.ligne) }}">{{ 'Revoir' if r.version else 'Contrôler' }}</a>
+    {% else %}<a href="{{ url_for('accise.document',case_id=case.id,key=r.id) }}">Vérifier la pièce</a>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="4">Importez une facture ou une liasse pour commencer.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% if options %}
+<form class="acc-box acc-actions" method="get">
+<label>Périmètre des alertes et cumuls électriques<select name="perimetre">
+<option value="">Tous les établissements</option>
+{% for k,v in options.items() %}<option value="{{ k }}" {% if scope==k %}selected{% endif %}>{{ v }}</option>{% endfor %}
+</select></label><button class="btn btn-outline-primary">Afficher</button>
+</form>
+{% endif %}
+{% if alerts or gaps %}
+<section class="acc-box"><h2>Points à vérifier · {{ alerts|length + gaps|length }}</h2>
+{% for msg in alerts %}<p class="acc-warn">{{ msg }}</p>{% endfor %}
+{% if gaps %}<h3>Factures ou relevés à rechercher</h3>
+{% for meter,a,b in gaps %}<p>{{ meter }} · du {{ fr(a) }} au {{ fr(b) }} inclus</p>{% endfor %}{% endif %}
+</section>
+{% endif %}
+<section class="acc-box"><h2>Consommation électrique</h2>
+<p>Chaque regroupement exprime les mêmes volumes. Les périodes à cheval sur deux mois, années ou exercices sont réparties au prorata des jours et signalées comme estimées pour le regroupement concerné.</p>
+<div class="acc-grid-scroll"><table><thead><tr><th>Périmètre</th><th>Détail</th><th>Réel · kWh</th><th>Estimé · kWh</th><th>Ensemble · MWh</th></tr></thead>
+<tbody>{% for (group,name),(real,estimate) in totals if not scope or group!='Entreprise' %}<tr><td>{{ group }}</td><td>{{ name }}</td><td>{{ fr(real) }}</td><td>{{ fr(estimate) }}</td><td>{{ fr((real+estimate)/1000) }}</td></tr>
+{% else %}<tr><td colspan="5">Aucune consommation cumulable.</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="acc-box"><h2>Rapprochement comptable</h2>
+<p>Postes confirmés en euros. Aucune formule réglementaire validée. La valeur ajoutée fiscale reste indéterminée.</p>
+{% for r in accounts %}<h3><a href="{{ url_for('accise.review',case_id=case.id,key=r.id,line=1) }}">{{ r.nom }}</a> · {{ r.saisie.debut }} → {{ r.saisie.fin }}</h3>
+<div class="acc-grid-scroll"><table><thead><tr><th>Poste</th><th>Source</th><th>Montant · €</th><th>Sélection</th></tr></thead><tbody>
+{% for k,label in labels.items() if r.saisie.get(k) %}<tr><td>{{ label }}</td><td>p. {{ r.saisie.pages[k] }}</td><td>{{ r.saisie[k]|replace('.',',') }}</td><td>{{ 'Exclu' if k in r.saisie.exclus else 'Retenu pour contrôle' }}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p>Aucun poste validé.</p>{% endfor %}</section>
+{% endblock %}

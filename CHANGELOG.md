@@ -1,5 +1,22 @@
 # Journal des changements
 
+## 17 décembre 2026 · Synergy Accise · phase 3 locale
+
+L’écran « Contrôle énergie et comptabilité » propose des champs à partir des lectures de phase 2. Il rapproche les pages des factures et des liasses, conserve les validations et corrections, distingue les consommations mesurées des estimations et signale les intervalles non justifiés. La consultation se filtre par compteur ou site.
+
+### Fichiers et installation
+
+- Création de accise/analysis.py, accise/controls.py, accise/reconcile.py, accise_controls.sql, static/accise_review.js, templates/accise/controls.html, templates/accise/review.html et tests/test_accise_controls.py.
+- Modification de accise/__init__.py, accise/documents.py, accise/extract.py, accise/jobs.py, migrate_accise.py, static/accise.css, templates/accise/detail.html, templates/accise/document.html et templates/accise/documents.html.
+- Mise à jour de ACCISE_ARCHITECTURE.md, ACCISE_DATABASE.md, ACCISE_DEPLOYMENT.md, ACCISE_SECURITY.md, ACCISE_USER_GUIDE.md, REGULATORY_VALIDATION.md, ROADMAP_ACCISE.md et CHANGELOG.md.
+- Sauvegarde locale vérifiée mini-crm-local-20261217-084824-977671.zip puis migration additive de accise_controles. Onze tables vérifiées. Aucune installation distante.
+
+### Recette et décisions
+
+- 187 tests réussis, aucun ignoré, dont 10 nouveaux tests de phase 3. Données fictives et schémas PostgreSQL isolés. Vérifications des droits persistants, du jeton CSRF, des liens, des unités, des codes comptables, de la lecture OCR, des cumuls, des corrections, des conflits et du retrait. Compilation Python et syntaxe JavaScript vérifiées.
+- Corrections en recette du repérage de la case 242 et de la confusion possible entre 2052 kWh et une référence de liasse. Les montants sur plusieurs colonnes nécessitent un contrôle manuel. Un relevé sans facture ne clôt pas la recherche de justificatifs.
+- Les noms de fournisseurs ont été testés sur des exemples synthétiques. Les présentations réelles, les dossiers autorisés et l’ergonomie sur tablette restent à vérifier. Les ventilations au jour sont estimatives. Les avoirs et régularisations demeurent hors cumuls en attendant rapprochement. Aucun calcul de valeur ajoutée fiscale ni activation de règle. Prochaine phase prévue pour le référentiel réglementaire et le moteur fiscal après validation.
+
 ## 17 décembre 2026 · Synergy Accise · phase 2 locale
 
 Depuis « Documents et analyse », l’administrateur importe plusieurs PDF, ZIP, XLSX, XLS, CSV, JPEG ou PNG, suit leur lecture, vérifie les suggestions et les doublons, corrige le classement et consulte les versions. Les scans utilisent Tesseract en français. Aucune conclusion fiscale automatique.

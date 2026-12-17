@@ -9,6 +9,9 @@
 <section class="acc-box">
   <a href="{{ url_for('accise.documents',case_id=case.id) }}">← Documents · {{ case.entreprise }}</a>
   <h2>{{ doc.nom }}</h2>
+  {% if doc.etat=='actif' and extraction and doc.categorie in ('facture','avoir','regularisation','releve','liasse','resultat','bilan','annexe') %}
+  <a class="btn btn-primary" href="{{ url_for('accise.review',case_id=case.id,key=doc.id,line=1) }}">Contrôler les données</a>
+  {% endif %}
   <p>Pièce n° {{ doc.id }} · Version {{ doc.version }} · {{ fr(doc.cree_le) }} · {{ doc.taille }} octets</p>
   <small>SHA-256 · {{ doc.sha256 }}</small>
   <div class="acc-actions">

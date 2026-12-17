@@ -24,9 +24,11 @@
 
 ## 3. Énergie et comptabilité
 
-- [ ] Factures, avoirs, estimations, changements de fournisseur, taxes et sources par page.
-- [ ] Consolidation par périmètre, anomalies, périodes manquantes et corrections justifiées.
-- [ ] Liasses 2050 et 2033, écran de rapprochement, pièces manquantes et validation humaine.
+- [x] Propositions sur factures, avoirs, estimations et taxes électriques avec page, ligne et texte source.
+- [x] Consolidation par périmètre, changements de fournisseur, écarts, périodes manquantes et corrections motivées.
+- [x] Saisie et rapprochement des liasses 2050 et 2033, contrôles et validation humaine versionnée.
+- [ ] Recette sur les maquettes réelles des fournisseurs et liasses autorisées, dont factures multisites et colonnes N/N-1.
+- [ ] Rapprochement fiscal des avoirs et régularisations, définition des périmètres et ventilation réglementaire après validation en phase 4.
 
 ## 4. Fiscalité
 

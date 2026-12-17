@@ -122,12 +122,31 @@ def extract(data, ext):
     return result
 
 
+def preview(data, ext, page):
+    from PIL import Image
+    if ext=='pdf':
+        import pypdfium2 as pdfium
+        doc = pdfium.PdfDocument(data)
+        source = doc[page-1]
+        scale = 1600/max(source.get_size())
+        image = source.render(scale=scale).to_pil()
+    elif ext in ('jpg','jpeg','png') and page==1:
+        image = Image.open(BytesIO(data))
+        image.thumbnail((1600,1600))
+    else:
+        raise ValueError('Aperçu indisponible.')
+    image.convert('RGB').save(sys.stdout.buffer,format='PNG')
+
+
 if __name__=='__main__':
     if sys.platform.startswith('linux'):
         import resource
         resource.setrlimit(resource.RLIMIT_AS,(768*1024**2,768*1024**2))
         resource.setrlimit(resource.RLIMIT_CPU,(80,80))
     try:
+        if len(sys.argv)==3:
+            preview(sys.stdin.buffer.read(),sys.argv[1],int(sys.argv[2]))
+            sys.exit(0)
         result = dict(pages=extract(sys.stdin.buffer.read(),sys.argv[1]))
     except subprocess.TimeoutExpired:
         result = dict(error='Délai OCR dépassé. Scindez le document.')

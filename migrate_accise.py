@@ -14,6 +14,7 @@ def migrate(conn):
             cur.execute("SET LOCAL lock_timeout = '4s'")
             cur.execute(Path(__file__).with_name('accise_migration.sql').read_text(encoding='utf-8'))
             cur.execute(Path(__file__).with_name('accise_documents.sql').read_text(encoding='utf-8'))
+            cur.execute(Path(__file__).with_name('accise_controls.sql').read_text(encoding='utf-8'))
 
 
 def main():

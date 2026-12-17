@@ -165,8 +165,19 @@ def register_documents(bp,crm):
                 data=intake.read(crm,doc)
             except Exception:
                 abort(503)
-            jobs.log(cur,dict(doc,auteur=session['user']['id']),'Téléchargement',{},'Consultation de l’original')
+            preview = 'page' in request.args
+            if preview:
+                page = request.args.get('page',type=int)
+                if not page or page<1 or doc['extension'] not in ('pdf','png','jpeg','jpg'):
+                    abort(404)
+                try:
+                    data = jobs.analyze(crm,data,doc['extension'],preview=page)
+                except Exception:
+                    abort(422)
+            jobs.log(cur,dict(doc,auteur=session['user']['id']),'Aperçu' if preview else 'Téléchargement',{},'Consultation de l’original')
         crm.get_db().commit()
+        if preview:
+            return send_file(BytesIO(data),mimetype='image/png')
         response=send_file(BytesIO(data),as_attachment=True,download_name=doc['nom'].split('/')[-1],
                            mimetype='application/octet-stream')
         response.headers['X-Content-Type-Options']='nosniff'

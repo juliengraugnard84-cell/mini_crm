@@ -1,5 +1,9 @@
 # Sécurité de Synergy Accise
 
+## Vérification des sources · phase 3
+
+Les deux routes de contrôle héritent de la vérification administrateur en base. Les pièces, pages, compteurs et exercices sont vérifiés dans le dossier. Les aperçus passent par la route signée de l’original, qui rend des PNG dans le processus de lecture isolé. Pas de lecteur PDF externe. Les versions sont conservées dans le schéma métier et soumises aux mêmes restrictions que les originaux. Les liens ne contiennent aucun montant ou texte extrait. Ne pas exporter les données de contrôle vers les outils commerciaux.
+
 Le Blueprint refuse les sessions absentes et commerciales (403), revérifie le rôle persistant et masque le menu hors habilitation. Désactivé, il répond 404. Le CRM peut renvoyer les sessions révoquées à la connexion avant la route. Le secret Flask de développement bloque le module hors tests. Ne jamais utiliser un secret par défaut en exploitation.
 
 Les écritures imposent un jeton CSRF, des paramètres SQL liés, des colonnes et sections autorisées, une validation du dossier parent et un journal transactionnel. Les réponses du module demandent au navigateur de ne rien conserver en cache ou transmettre comme référent. Le journal contient des informations sensibles au même titre que les dossiers.

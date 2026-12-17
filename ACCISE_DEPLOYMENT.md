@@ -1,5 +1,9 @@
 # Installation et retour arrière
 
+## Passage à la phase 3
+
+Après les tests isolés, exécuter `venv\Scripts\python.exe migrate_accise.py --local` sur le poste local. Le script sauvegarde et vérifie avant la migration additive. Contrôler la présence de la onzième table accise_controles puis relancer le CRM local. Aucune nouvelle dépendance. Pour un retour applicatif, conserver la table et l’historique. Aucune migration distante sans autorisation.
+
 ## Local uniquement
 
 1. Vérifier la branche feature/module-accise, la configuration PostgreSQL du CRM local et les outils pg_dump et pg_restore. Le CRM local doit déjà avoir été initialisé.

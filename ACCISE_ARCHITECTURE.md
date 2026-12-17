@@ -1,5 +1,13 @@
 # Architecture de Synergy Accise
 
+## Lecture et contrôle · phase 3
+
+À l’ouverture du contrôle, analysis.py examine les pages de la phase 2 ou une page sélectionnée. L’association de mots, unités, libellés et codes propose des valeurs. Le signal de confiance est qualitatif. Une lecture OCR, un libellé isolé ou des valeurs divergentes demandent une vérification particulière. Les documents complexes peuvent nécessiter une saisie manuelle.
+
+controls.py gère l’écran administrateur et les versions. reconcile.py consolide les lignes confirmées actives et compatibles avec leur contexte. Les dates sont inclusives. Les parts temporelles sont calculées par différence des proratas cumulés en jours, avec solde sur la dernière part. Une ventilation sans relevé de détail passe en estimation sur l’axe concerné. Les exercices bornent la recherche des factures manquantes, limitée à la vie du compteur. Sans exercice, utiliser les bornes du compteur ou les intervalles internes documentés.
+
+Les écarts de produit entre assiette, tarif et montant sont des contrôles arithmétiques au centime. Aucun calcul de droit fiscal ou de valeur ajoutée réglementaire. Les versions ultérieures du moteur devront vérifier les références de contrôle avant de réutiliser un résultat.
+
 Le point d’entrée app.py appelle register_accise. Le Blueprint /admin/accise/ réutilise la session, la protection CSRF, la connexion get_db et les composants Jinja du CRM. Les traitements de phase 1 sont synchrones et bornés aux données administratives. Aucun service supplémentaire.
 
 - accise/__init__.py expose le tableau de bord, les formulaires et les contrôles d’accès.
