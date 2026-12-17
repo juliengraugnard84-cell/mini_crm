@@ -1,0 +1,33 @@
+{
+  "kind": "VA",
+  "reference": "2040-TIC-VA-E-SD",
+  "cerfa": "16246*04",
+  "year": 2026,
+  "notice": 3,
+  "usage": "Calcul au niveau entreprise à conserver",
+  "url": "https://www.impots.gouv.fr/sites/default/files/formulaires/2040-tic-va-e-sd/2026/2040-tic-va-e-sd_5375.pdf",
+  "digest": "0aa74ce490118c229e1a2c35498d151683645db94d3c2bfdc5fc30f8d83f2351",
+  "fields": {
+    "cloture": "a",
+    "mois": "a0",
+    "entreprise": "cac1",
+    "nom": "a1",
+    "adresse": "a2",
+    "siren": "a3",
+    "B": "a6",
+    "C": "a7",
+    "D": "a8",
+    "E": "a9",
+    "F": "a10",
+    "G": "a11",
+    "H": "a12",
+    "I": "a13",
+    "J": "a14",
+    "K": "a15",
+    "L": "a16"
+  },
+  "origine": {
+    "1329-DEF": "a4",
+    "1330-CVAE": "a5"
+  }
+}

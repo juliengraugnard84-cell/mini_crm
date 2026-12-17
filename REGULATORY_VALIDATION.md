@@ -46,7 +46,20 @@ La consultation des références ne vaut pas validation juridique. Aucune règle
 
 Avant validation, rapprocher la législation, les décrets, arrêtés, commentaires et éventuelles évolutions postérieures. Documenter les contre-exemples, le calcul indépendant attendu, les corrections de facturation, les règles d’arrondi et l’absence de double imputation. Conserver séparément le dossier de validation daté et vérifier son empreinte. Les résultats synthétiques valident le comportement du code uniquement.
 
-## Bibliothèque prévue
+## Phase 5 · bibliothèque 2026 vérifiée techniquement le 17 décembre 2026
+
+Les originaux et leurs notices sont stockés en base locale. Les cartes JSON sous accise/cerfa contiennent les URL directes et les empreintes des fichiers. Les quatre publications contrôlées correspondent aux copies téléchargées. Cette comparaison ne fixe aucune date d’applicabilité juridique.
+
+| Référence et original DGFiP | CERFA | Notice intégrée | Points de contrôle |
+|---|---|---|---|
+| [3310-TIC-SD](https://www.impots.gouv.fr/sites/default/files/formulaires/3310-tic-sd/2026/3310-tic-sd_5412.pdf) | 16251*04 | p. 7 à 13 | Période, SIREN, cadres compteur, codes et sens des reports sur TVA. Téléprocédure, aucun dépôt via le CRM. |
+| [2040-TIC-ERA-E-SD](https://www.impots.gouv.fr/sites/default/files/formulaires/2040-tic-era-e-sd/2026/2040-tic-era-e-sd_5393.pdf) | 16252*04 | p. 6 à 13 | Conserver la ventilation par compteur avec factures, quantités et justificatifs. Vérifier les régularisations et la majoration séparément. |
+| [2040-TIC-VA-E-SD](https://www.impots.gouv.fr/sites/default/files/formulaires/2040-tic-va-e-sd/2026/2040-tic-va-e-sd_5375.pdf) | 16246*04 | p. 3 à 7 | Vérifier la période, le périmètre, la source de A et les postes justificatifs. Engagement et signature laissés au déclarant. |
+| [2040-TIC-ATT-E-SD](https://www.impots.gouv.fr/sites/default/files/formulaires/2040-tic-att-e/2026/2040-tic-att-e_5293.pdf) | 16196*04 | p. 5 à 7 | Établir deux exemplaires, contrôler usage actuel et contrat, remettre un exemplaire au fournisseur et conserver l’autre. Aucune signature automatique. |
+
+Décision de recette · zéro activation. Vérifier les codes pour la période de consommation, les arrondis, l’unité des pourcentages, la période de référence, le comportement des calculs intégrés lors de l’ouverture dans le lecteur cible et les pièces de preuve avant toute utilisation. Les reports ZNI proviennent de montants contrôlés manuellement. Les anciennes études avec avoirs, montants partiels ou périodes hors délai ne doivent pas être converties sans rapprochement complémentaire.
+
+## Suivi des références
 
 Contrôler la référence, le numéro CERFA éventuel, la notice, le millésime, la validité, la procédure et le périmètre de chacune des références demandées.
 - 3310-TIC-SD pour la régularisation.

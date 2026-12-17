@@ -51,7 +51,9 @@ def register_accise(crm):
             abort(503)
         with crm.get_db().cursor() as cur:
             cur.execute("""SELECT to_regclass('accise_dossiers'),to_regclass('accise_jobs'),
-                           to_regclass('accise_controles'),to_regclass('accise_regles'),to_regclass('accise_etudes')""")
+                           to_regclass('accise_controles'),to_regclass('accise_regles'),to_regclass('accise_etudes'),
+                           to_regclass('accise_modeles'),to_regclass('accise_revisions_modeles'),
+                           to_regclass('accise_declarations')""")
             if not all(cur.fetchone()):
                 return 'Synergy Accise nécessite la migration administrateur.', 503
 
@@ -204,4 +206,6 @@ def register_accise(crm):
     register_controls(bp, crm, transactional)
     from .tax import register_fiscal, alerts
     register_fiscal(bp, crm, transactional)
+    from .forms import register_forms
+    register_forms(bp,crm,transactional)
     crm.app.register_blueprint(bp)

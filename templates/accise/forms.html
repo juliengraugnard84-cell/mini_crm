@@ -1,0 +1,75 @@
+{% extends 'accise/layout.html' %}
+{% macro hidden() %}
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="revision" value="{{ case.revision }}">
+<input type="hidden" name="etude" value="{{ study.id }}">
+<input type="hidden" name="precedent" value="{{ last.id if last else 0 }}">
+{% endmacro %}
+{% macro field(k,label) %}<label>{{ label }}<input name="{{ k }}" value="{{ defaults.get(k,'') or '' }}"></label>{% endmacro %}
+{% block workspace %}
+<section class="acc-box"><a href="{{ url_for('accise.detail',case_id=case.id) }}">← {{ case.entreprise }}</a>
+<h2>CERFA et déclarations fiscales</h2>
+<div class="acc-actions"><a href="{{ url_for('accise.library') }}">Bibliothèque et notices</a>
+<a href="{{ url_for('accise.tax',case_id=case.id) }}">Études fiscales</a>
+<a href="{{ url_for('accise.controls',case_id=case.id) }}">Pièces sources</a></div>
+<p>Aucun dépôt automatique. Les propositions dépendent des usages, des justificatifs, de l’exercice et de la procédure applicable.</p>
+<div class="acc-actions">{% for t in studies %}<a class="btn {{ 'btn-primary' if t.id==study.id else 'btn-outline-primary' }}" href="?etude={{ t.id }}">Étude {{ t.id }} · {{ fr(t.fin) }}</a>{% endfor %}</div>
+{% if not study or not study.usable %}<p class="acc-warn">Une étude confirmée, non périmée, avec éligibilité démontrée et périodes ouvertes est nécessaire. Les simulations sont exclues.</p>
+{% else %}<p>{{ fr(study.debut) }} → {{ fr(study.fin) }} · {{ study.resultat.mwh }} MWh · potentiel hors ZNI {{ study.resultat.potentiel }} €</p>{% endif %}
+</section>
+{% if current %}
+<section class="acc-box"><h2>{{ 'Dossier validé' if last.valide else 'Prévisualisation avant validation' }} · v{{ last.id }}</h2>
+<p>Solde I − J · {{ last.donnees.info.solde }} € hors ZNI. Majoration L − M · {{ last.donnees.info.solde_zni }} €.</p>
+{% for name in last.donnees.noms %}
+{% set link=url_for('accise.form_file',case_id=case.id,key=last.id,index=loop.index) %}
+<details><summary>{{ name }} · examiner les pages</summary>
+{% if last.valide %}<a href="{{ link }}">Télécharger le PDF</a>{% endif %}
+{% if name in last.donnees.tables %}<details><summary>Champs renseignés et valeurs</summary><pre>{{ last.donnees.tables[name]|tojson(indent=2) }}</pre></details>{% endif %}
+{% for page in range(1,last.donnees.pages[name]+1) %}
+<details><summary>Page {{ page }}</summary><img loading="lazy" src="{{ link }}?page={{ page }}" style="width:100%" alt="Page {{ page }}"></details>
+{% endfor %}</details>{% endfor %}
+{% if last.valide %}<a class="btn btn-primary" href="{{ url_for('accise.form_file',case_id=case.id,key=last.id,index=0) }}">Télécharger le dossier déclaratif ZIP</a>
+{% else %}
+<form method="post">{{ hidden() }}
+<label class="acc-check"><input name="visa" type="checkbox" required>J’ai comparé les pages aux justificatifs et vérifié les montants, la période, les codes, les majorations et les pièces nécessaires. Les signatures restent manuelles.</label>
+<label>Référence du contrôle<textarea required name="motif"></textarea></label>
+<button class="btn btn-primary" name="action" value="valider">Valider ces fichiers</button></form>{% endif %}
+</section>
+{% elif last %}<p class="acc-warn">Version antérieure périmée. Reprendre le contrôle des sources avant tout export.</p>{% endif %}
+<section class="acc-box"><h2>Identifier les formulaires nécessaires</h2>
+<p>La déclaration 3310-TIC est une annexe à saisir en téléprocédure. Conserver les états de calcul. L’attestation concerne le fournisseur et doit correspondre à un usage actuel justifié.</p>
+{% for k,m in types.items() %}<p><b>{{ m.reference }}</b> · {{ m.usage }} ·
+{% if not models|selectattr('famille','equalto',k)|list %}Absent{% elif not choices.values()|selectattr('famille','equalto',k)|list %}En attente de validation ou hors périmètre{% elif k=='VA' and not study.resultat.ratios %}Pas de ratio validé{% else %}Disponible pour examen{% endif %}</p>{% endfor %}</section>
+{% if choices %}
+<form method="post">{{ hidden() }}
+<section class="acc-box"><h2>{{ 'Corriger et créer une version' if last else 'Préparer un brouillon' }}</h2>
+{% for k,m in types.items() %}
+<label>{{ m.reference }}<select name="modele_{{ k }}"><option value="">Ne pas générer</option>
+{% for key,v in choices.items() if v.famille==k %}<option value="{{ key }}" {{ 'selected' if defaults.get('modele_'+k)==key|string }}>{{ v.millesime }} · {{ v.cerfa }} · revue {{ v.revue }}</option>{% endfor %}</select></label>
+{% endfor %}
+{% for key,v in choices.items() %}<input type="hidden" name="revue_{{ key }}" value="{{ v.revue }}">{% endfor %}
+<label>Télédéclaration · sélectionner le modèle 3310-TIC pour utiliser sa notice
+<select name="fiche"><option value="">Sans fiche complémentaire</option>
+<option value="avec" {{ 'selected' if defaults.get('fiche')=='avec' }}>Fiche et PDF 3310-TIC</option>
+<option value="seule" {{ 'selected' if defaults.get('fiche')=='seule' }}>Fiche à la place du PDF 3310-TIC · notamment au-delà de deux compteurs</option>
+</select></label>
+<p>Corriger les montants et identifiants dans leurs sources. Les renseignements complémentaires ci-dessous restent dans cette version.</p>
+<div class="acc-grid">{% for k,label in dec.CORRECTIONS.items() %}{{ field(k,label) }}{% endfor %}
+<label>Origine de la ligne A pour la VA<select name="origine"><option value="">À préciser</option>{% for o in types.VA.origine %}<option {{ 'selected' if defaults.get('origine')==o }}>{{ o }}</option>{% endfor %}</select></label></div>
+</section>
+{% for g in groups %}{% set p=loop.index0|string+'_' %}
+<section class="acc-box"><h3>{{ g.pdl }} · {{ g.regle }}</h3>
+<label>Motif officiel vérifié<select required name="{{ p }}code"><option value="">Choisir selon la notice</option>{% for code in dec.MODELS.get(g.modele,[]) %}<option {{ 'selected' if defaults.get(p+'code')==code }}>{{ code }}</option>{% endfor %}</select></label>
+{% for x in g.lignes %}<p>{{ x.ref }} · {{ x.debut }} → {{ x.fin }} · {{ x.eligible }} MWh · {{ x.tarif }} €/MWh</p>
+{% if x.fin>='2025-08-01' %}<div class="acc-grid">{{ field(p+'zd'+loop.index|string,'ZNI due vérifiée €') }}{{ field(p+'zp'+loop.index|string,'ZNI payée vérifiée €') }}</div>{% endif %}{% endfor %}
+<details><summary>Compléments pour l’attestation fournisseur</summary><div class="acc-grid">{% for k,label in dec.PROVIDER.items() %}{{ field(p+k,label) }}{% endfor %}</div>
+<label class="acc-check"><input type="checkbox" name="{{ p }}usage_actuel" value="oui">Usage, contrat, taux et périmètre actuels confirmés sur justificatifs. Préparer deux exemplaires pour signature manuelle.</label></details>
+</section>{% endfor %}
+<section class="acc-box"><label>Justificatifs des reports, choix et corrections<textarea required name="motif"></textarea></label>
+<button class="btn btn-primary" name="action" value="generer">Vérifier la cohérence et générer les brouillons</button></section>
+</form>
+{% endif %}
+{% if history %}<section class="acc-box"><h2>Versions de cette étude</h2>
+{% for h in history %}<details><summary>v{{ h.id }} · {{ fr(h.instant) }} · administrateur {{ h.auteur }} · {{ 'validée' if h.valide else 'brouillon' }}</summary><p>{{ h.motif }}</p><pre>{{ h.saisie|tojson(indent=2) }}</pre></details>{% endfor %}
+</section>{% endif %}
+{% endblock %}

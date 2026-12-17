@@ -36,6 +36,7 @@
     <a class="btn btn-primary" href="{{ url_for('accise.documents',case_id=case.id) }}">Documents et analyse</a>
     <a class="btn btn-outline-primary" href="{{ url_for('accise.controls',case_id=case.id) }}">Contrôle énergie et comptabilité</a>
     <a class="btn btn-outline-primary" href="{{ url_for('accise.tax',case_id=case.id) }}">Étude fiscale</a>
+    <a class="btn btn-outline-primary" href="{{ url_for('accise.forms',case_id=case.id) }}">CERFA et déclarations fiscales</a>
     <a class="btn btn-outline-primary" href="{{ url_for('accise.form',case_id=case.id) }}">Modifier la fiche</a>
   </div></div>
   <p>SIREN {{ fr(case.siren) }} · {{ case.secteur or 'Activité à compléter' }}</p>

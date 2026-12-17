@@ -1,5 +1,15 @@
 # Synergy Accise · guide de prise en main
 
+## CERFA et déclarations fiscales
+
+1. Dans « Modèles CERFA », ouvrir le PDF original, lire la notice et vérifier la référence, les dates de clôture couvertes, l’applicabilité à la date d’utilisation, les régimes et les correspondances. Chaque décision demande un motif. Le rappel à 30 jours est un choix de suivi interne.
+2. Dans un dossier, ouvrir « CERFA et déclarations fiscales ». Sélectionner une étude confirmée et toujours valable. Les simulations sont exclues. Si aucune règle ou aucun modèle n’est approuvé, la préparation reste bloquée.
+3. Sélectionner les seuls documents utiles. Le 3310-TIC se prépare par SIREN et période. Au-delà des deux cadres du PDF, choisir la fiche à la place du PDF. L’ERA est établi par compteur. La VA utilise ici le périmètre entreprise. L’attestation suppose un usage et un contrat actuels vérifiés, avec deux exemplaires à préparer pour signature.
+4. Vérifier la source du chiffre d’affaires, les motifs officiels et les montants de majoration ZNI sur justificatifs. Un zéro doit être explicite. Renseigner les compléments fournisseur pour l’attestation. Les montants issus de l’étude doivent être corrigés dans leurs sources puis recalculés.
+5. Motiver la génération, ouvrir les aperçus et comparer les cases et les soldes aux justificatifs. Corriger si nécessaire dans une nouvelle version. Après validation, télécharger les PDF ou le ZIP des documents sélectionnés. Les pièces brutes ne sont pas incluses. Vérifier les champs recalculés dans le lecteur PDF du destinataire.
+
+Le périmètre testé couvre les régimes pris en charge à affectation intégrale, un régime par compteur, douze lignes maximum par ERA, sans avoir ni remboursement antérieur à retraiter. Les situations incompatibles imposent une revue manuelle. Aucune signature, certification ou télétransmission n’est effectuée.
+
 ## Étude fiscale · phase 4
 
 1. Dans le dossier, ouvrir « Étude fiscale » et choisir l’exercice. La simulation libre permet de tester une VA, une consommation, des factures supplémentaires, un seuil et des tarifs hypothétiques. Elle ne conserve rien et ne tient pas compte des délais.

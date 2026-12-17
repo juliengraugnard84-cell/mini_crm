@@ -1,5 +1,11 @@
 # Installation et retour arrière
 
+## Passage à la phase 5
+
+Mettre à jour les dépendances, dont pypdf. Exécuter les tests isolés avec les quatre PDF vierges dans instance/local_crm/qa. Utiliser les noms officiels répertoriés dans accise/cerfa. Exécuter `venv\Scripts\python.exe migrate_accise.py --local` après recette, vérifier les seize tables, puis `venv\Scripts\python.exe import_accise_cerfa.py --local`. La commande utilise les copies locales si disponibles, sinon télécharge les originaux épinglés depuis la DGFiP. Aucun modèle n’est activé. Redémarrer le lanceur local.
+
+À chaque rappel de revue, lancer `venv\Scripts\python.exe import_accise_cerfa.py --local --check`. Cette commande volontaire vérifie la première publication PDF de chaque page officielle et conserve toute nouvelle empreinte sous son nom SHA-256 dans le dossier de recette. En cas de changement, contrôler la source, ajouter le millésime dans la bibliothèque, comparer champs et notices, développer une nouvelle carte et tester avant revue. Aucune tâche réseau planifiée. Conserver les anciennes cartes et les tables lors d’un retour arrière.
+
 ## Passage à la phase 4
 
 Après la recette isolée, lancer `venv\Scripts\python.exe migrate_accise.py --local`. Vérifier la sauvegarde, les treize tables et l’absence de règles actives à la première installation. Relancer le CRM local. Aucune dépendance ou infrastructure supplémentaire. Un retour à la version précédente conserve les tables. Ne transférer ni règles ni études de test en exploitation.

@@ -1,0 +1,46 @@
+{% extends 'accise/layout.html' %}
+{% block workspace %}
+<section class="acc-box">
+<h2>Bibliothèque des formulaires officiels</h2>
+<p>Les originaux et leurs notices sont conservés par empreinte. Une nouvelle version reste inactive tant que les correspondances et les dates applicables n’ont pas été vérifiées.</p>
+<details><summary>Ajouter un millésime officiel</summary>
+<form method="post" enctype="multipart/form-data">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<div class="acc-grid">
+<label>Référence<select name="famille">{% for k,m in types.items() %}<option value="{{ k }}">{{ m.reference }}</option>{% endfor %}</select></label>
+<label>Millésime<input name="annee" type="number" min="2000" max="2100" required></label>
+<label>Numéro CERFA et indice<input name="cerfa" required></label>
+<label>Première page de la notice intégrée<input name="notice" type="number" min="1" required></label>
+<label>URL du PDF sur impots.gouv.fr<input name="url" type="url" required></label>
+<label>Original vierge uniquement<input name="pdf" type="file" accept=".pdf" required></label>
+</div><button name="action" value="ajouter" class="btn btn-primary">Archiver sans activer</button></form></details>
+</section>
+{% for m in models %}
+<section class="acc-box">
+<h2>{{ m.reference }} · {{ m.millesime }} · n° {{ m.cerfa }}</h2>
+<p>{{ types[m.famille].usage }} · {{ 'Validé' if m.valide and m.known else 'Inactif' }} · importé le {{ fr(m.instant) }}</p>
+<p>Vérification {{ fr(m.verification) }} {% if m.rappel %}· Rechercher une mise à jour{% endif %}</p>
+<div class="acc-actions">
+<a href="{{ url_for('accise.blank',key=m.id) }}">Original et notice</a>
+<a href="{{ m.url }}#page={{ m.notice }}" rel="noreferrer" target="_blank">Notice DGFiP · p. {{ m.notice }}</a>
+</div>
+<small>SHA-256 · {{ m.sha256 }}</small>
+{% if m.diff is defined %}<p>Champs ajoutés, retirés ou modifiés · {{ m.diff|join(', ') or 'aucun' }}. Notice {{ 'modifiée' if m.notice_modifiee else 'inchangée' }}.</p>{% endif %}
+<details><summary>Examiner les correspondances · {{ m.inventaire.fields|length }} champs</summary><pre>{{ m.correspondance|tojson(indent=2) }}</pre></details>
+{% if m.known %}
+<details><summary>Contrôler le millésime et son périmètre</summary>
+<p>La période porte sur la date de clôture de l’exercice. Vérifier également l’applicabilité à la date d’utilisation, la notice, les modalités, les conditions, l’empreinte et la recette de remplissage.</p>
+<form method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="id" value="{{ m.id }}"><input type="hidden" name="revue" value="{{ m.revue or 0 }}">
+<div class="acc-grid">{% for k,label in [('debut','Première clôture'),('fin','Dernière clôture')] %}<label>{{ label }}<input required type="date" name="{{ k }}" value="{{ m[k] or '' }}"></label>{% endfor %}</div>
+{% for k,v in modes.items() if k!='autre' %}<label class="acc-check"><input type="checkbox" name="regimes" value="{{ k }}" {{ 'checked' if m.regimes and k in m.regimes }}>{{ v }}</label>{% endfor %}
+<label>Justificatifs, exceptions et motif<textarea required name="motif"></textarea></label>
+<label class="acc-check"><input type="checkbox" name="visa" value="1">Je confirme la revue des sources et des correspondances pour les régimes sélectionnés.</label>
+<button name="decision" value="valider" class="btn btn-primary">Valider ce modèle</button>
+<button name="decision" value="suspendre" class="btn btn-outline-secondary">Suspendre</button>
+</form></details>
+{% else %}<p class="acc-warn">Correspondance à développer et tester pour cette empreinte. Activation bloquée.</p>{% endif %}
+</section>
+{% else %}<p>Aucun modèle importé.</p>{% endfor %}
+{% endblock %}

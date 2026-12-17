@@ -40,8 +40,11 @@
 
 ## 5. Formulaires
 
-- [ ] Bibliothèque officielle versionnée, notices, correspondances des champs, préremplissage.
-- [ ] Contrôle des pièces, prévisualisation, validation, fiche de télédéclaration et surveillance des millésimes.
+- [x] Bibliothèque locale versionnée des quatre PDF 2026, notices intégrées, inventaires et correspondances liées aux empreintes.
+- [x] Brouillons interactifs, contrôle des sources, aperçu, validation humaine, export ZIP et fiche de télédéclaration.
+- [x] Rappel de revue à 30 jours et commande de comparaison des publications DGFiP sans activation.
+- [ ] Recette métier indépendante des régimes, des millésimes, de la ZNI et des logiciels de lecture PDF avant usage réel.
+- [ ] Étendre après validation aux affectations partielles, aux changements de régime sur un compteur et aux autres millésimes.
 
 ## 6. IA facultative
 

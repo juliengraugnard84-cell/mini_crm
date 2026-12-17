@@ -1,0 +1,22 @@
+{
+  "kind": "TIC",
+  "reference": "3310-TIC-SD",
+  "cerfa": "16251*04",
+  "year": 2026,
+  "notice": 7,
+  "usage": "SIREN et période · annexe TVA en téléprocédure",
+  "url": "https://www.impots.gouv.fr/sites/default/files/formulaires/3310-tic-sd/2026/3310-tic-sd_5412.pdf",
+  "digest": "0c77ff804b2fb3389477239f6b4bfe6ec7df566b4854d3ee712f3befb018678f",
+  "fields": {
+    "siren": "a1",
+    "nom": "a2",
+    "adresse": "a3",
+    "electricite": "cac1",
+    "solde": "b16",
+    "solde_zni": "b17"
+  },
+  "blocs": [
+    "a4 a5 a6 a7 ld1 ld2 a8 a9 a10 a11 a12 a13 a14 a15 cac4 cac5 a16 a17 a18",
+    "b1 b2 b3 b4 ld3 ld4 b5 b6 b7 b8 b9 b10 b11 b12 cac6 cac7 b13 b14 b15"
+  ]
+}

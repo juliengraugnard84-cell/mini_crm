@@ -124,9 +124,11 @@ def extract(data, ext):
 
 def preview(data, ext, page):
     from PIL import Image
-    if ext=='pdf':
+    if ext in ('pdf','cerfa'):
         import pypdfium2 as pdfium
         doc = pdfium.PdfDocument(data)
+        if ext=='cerfa':
+            doc.init_forms()
         source = doc[page-1]
         scale = 1600/max(source.get_size())
         image = source.render(scale=scale).to_pil()

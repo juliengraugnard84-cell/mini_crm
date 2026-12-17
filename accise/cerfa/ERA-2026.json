@@ -1,0 +1,32 @@
+{
+  "kind": "ERA",
+  "reference": "2040-TIC-ERA-E-SD",
+  "cerfa": "16252*04",
+  "year": 2026,
+  "notice": 6,
+  "usage": "État à conserver par compteur et exercice",
+  "url": "https://www.impots.gouv.fr/sites/default/files/formulaires/2040-tic-era-e-sd/2026/2040-tic-era-e-sd_5393.pdf",
+  "digest": "c2261f6d613d545cfcd16312fadb8c7d88c8d603b0bfeb5017066af9dae33711",
+  "fields": {
+    "cloture": "a1",
+    "siren": "a2",
+    "nom": "a3",
+    "site": "a4",
+    "pdl": "a5"
+  },
+  "colonnes": {
+    "E08": "U",
+    "E09": "U",
+    "E10": "U",
+    "E11": "V",
+    "E12": "W",
+    "E13": "X",
+    "E23": "AJ",
+    "E24": "AK",
+    "E25": "AL",
+    "E30": "AM",
+    "E01": "AU",
+    "E02": "AV"
+  },
+  "lignes": 12
+}

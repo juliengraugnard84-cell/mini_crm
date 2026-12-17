@@ -1,5 +1,9 @@
 # Base de données de Synergy Accise
 
+## Déclarations · phase 5
+
+accise_cerfa.sql ajoute trois tables. accise_modeles conserve les originaux en BYTEA, la référence, la notice intégrée, l’empreinte, la source, la date d’import et la carte des champs. accise_revisions_modeles conserve les décisions de revue, dates de clôture et régimes couverts. accise_declarations rattache des versions successives à une étude et un dossier, avec auteur, motif, identifiants des contrôles, décisions, reports et ZIP privé vérifié par SHA-256. Une validation reprend les octets exacts du brouillon. Une correction crée une nouvelle ligne et rend le précédent export caduc. Prévoir la croissance des sauvegardes PostgreSQL, notamment pour les exercices multisites.
+
 ## Fiscalité · phase 4
 
 accise_fiscal.sql crée accise_regles et accise_etudes sans précharger de règles. La paire code et version est unique. Une transition crée une ligne horodatée avec auteur, motif et définition JSONB. La dernière version seule peut être utilisée. Une étude conserve les références de contrôle, le dossier, l’exercice, les règles sélectionnées, les postes saisis, les hypothèses, le résultat, le moteur et l’échéance. Les nombres décimaux sont sérialisés sans passage par des flottants. Les simulations enregistrées ont leur propre historique. Les essais libres ne sont pas persistés.

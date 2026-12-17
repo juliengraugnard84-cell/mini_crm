@@ -1,5 +1,9 @@
 # Sécurité de Synergy Accise
 
+## Formulaires · phase 5
+
+La bibliothèque accepte uniquement des PDF vierges officiels. Vérifier la provenance avant toute ouverture. Un ajout manuel dont l’empreinte est inconnue reste en quarantaine fonctionnelle. Une URL saisie ne prouve pas l’authenticité. Une carte testée correspondant exactement au fichier et une validation explicite sont nécessaires. Le logiciel n’exécute pas les scripts PDF intégrés. Les lecteurs locaux peuvent recalculer des champs à l’ouverture. Vérifier les résultats sur le lecteur cible. Les aperçus de brouillon sont réservés aux administrateurs et l’export est interdit avant validation. Les fichiers restent sensibles et modifiables après téléchargement. Aucun automatisme de signature, de connexion ou de dépôt.
+
 ## Études et référentiel · phase 4
 
 Les écrans fiscaux dépendent du même contrôle en base et de la protection CSRF. Les écritures sont transactionnelles et les versions concurrentes refusées. Aucune règle utilisable par défaut. Les URL sont limitées à des domaines officiels HTTPS. Le serveur ne récupère aucun document distant. L’administrateur doit contrôler le contenu, dater et conserver les preuves dans un emplacement protégé et vérifier leur empreinte. Le logiciel vérifie le format de cette empreinte, sans consulter l’archive. La validation humaine peut être enregistrée par le même compte administrateur. Elle ne constitue pas un contrôle indépendant automatique. Les données fiscales et simulations sont exclues des flux commerciaux.

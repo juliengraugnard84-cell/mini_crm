@@ -1,5 +1,15 @@
 # Journal des changements
 
+## 17 décembre 2026 · Synergy Accise · phase 5 locale
+
+Bibliothèque des formulaires 2026, préremplissage des champs interactifs, contrôle et aperçu par page, conservation des corrections, validation avant téléchargement, ZIP des documents sélectionnés et fiche de télédéclaration. Aucun dépôt, aucun formulaire activé.
+
+- Création de accise/cerfa_pdf.py, accise/declarations.py, accise/forms.py, accise/cerfa/ATT-2026.json, accise/cerfa/ERA-2026.json, accise/cerfa/TIC-2026.json, accise/cerfa/VA-2026.json, accise_cerfa.sql, import_accise_cerfa.py, templates/accise/forms.html, templates/accise/library.html et tests/test_accise_cerfa.py.
+- Modification de accise/__init__.py, accise/extract.py, migrate_accise.py, requirements.txt, templates/accise/detail.html et templates/accise/layout.html. Mise à jour des cinq guides ACCISE, de la feuille de route, du registre de validation et du journal.
+- Sauvegarde vérifiée mini-crm-local-20261217-141835-969731.zip puis installation locale de accise_modeles, accise_revisions_modeles et accise_declarations. Seize tables, quatre originaux relus et contrôlés, zéro règle et zéro décision de validation en base locale.
+- 204 tests réussis sans omission sur données fictives, dont cinq nouveaux tests CERFA. Vérification des correspondances et des empreintes sur les quatre PDF officiels, contrôle des droits directs et des versions périmées, cas de deux compteurs, aperçu PNG, ZIP et relecture des valeurs. Compilation Python et pip check réussis.
+- Corrections en recette des coches invisibles avec certaines polices, du rendu des champs interactifs dans l’aperçu, du contrôle de version et de la cohérence des soldes par ligne. Le lecteur de l’utilisateur final et les dossiers réels restent à qualifier. Les limites de périmètre sont détaillées dans ACCISE_USER_GUIDE.md. Étape suivante prévue au cahier des charges, IA facultative, sans activation à ce stade.
+
 ## 17 décembre 2026 · Synergy Accise · phase 4 locale
 
 Ajout du référentiel versionné, des études par exercice, de la comparaison des tranches documentées, des simulations, du calcul des délais et des alertes à 90, 60, 30, 15 et 7 jours. Les calculs utilisent Decimal et sont limités aux méthodes documentées dans le guide.

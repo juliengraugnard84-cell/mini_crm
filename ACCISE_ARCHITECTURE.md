@@ -1,5 +1,11 @@
 # Architecture de Synergy Accise
 
+## Formulaires · phase 5
+
+Les quatre fichiers JSON de accise/cerfa associent les millésimes 2026 à une empreinte et à des champs AcroForm précis. cerfa_pdf.py contrôle l’arbre des champs et les annotations, conserve les originaux et relit les valeurs générées. Les cases sélectionnées utilisent un tracé vectoriel indépendant des polices locales. Le chemin de superposition sur PDF sans champs exige des zones définies et vérifiées. Aucun des quatre originaux ne le nécessite.
+
+declarations.py vérifie les lignes de l’étude, les seuils et le sens des soldes avant report. forms.py contrôle les droits, la version de l’étude, la dernière revue de chaque modèle et les validations. L’aperçu PNG passe par le processus PDFium isolé, sans accès direct au ZIP. Le bordereau de saisie est produit par ReportLab. Le suivi des versions utilise les pages publiques de la DGFiP sans authentification ni donnée de dossier.
+
 ## Référentiel et études · phase 4
 
 fiscal.py ne dépend ni de Flask ni d’une IA. Les modèles se limitent à des opérations déterminées dans le code. Les champs descriptifs ne sont jamais exécutés. tax.py relit les contrôles actifs, vérifie le rattachement au dossier et à l’exercice, confronte les sources, sélectionne les versions validées et inscrit un événement métier. Le calcul porte sur un exercice entier à l’échelle de l’entreprise. La comparaison de tranches n’atteste pas les conditions d’activité.

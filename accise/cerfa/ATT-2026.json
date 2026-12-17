@@ -1,0 +1,34 @@
+{
+  "kind": "ATT",
+  "reference": "2040-TIC-ATT-E-SD",
+  "cerfa": "16196*04",
+  "year": 2026,
+  "notice": 5,
+  "usage": "Fournisseur · pour signature manuelle du bénéficiaire",
+  "url": "https://www.impots.gouv.fr/sites/default/files/formulaires/2040-tic-att-e/2026/2040-tic-att-e_5293.pdf",
+  "digest": "6f2f95b63c962af3834b012f8cfab2cf243dfc5e080b9253cd2ecafd555ce49e",
+  "fields": {
+    "nom": "a1",
+    "adresse": "a2",
+    "siren": "a3",
+    "pdl": "a7",
+    "site": "a8",
+    "siret": "a9",
+    "naf": "a10",
+    "fournisseur": "a13",
+    "siren_fournisseur": "a14",
+    "contrat": "a15",
+    "facturation": "a16",
+    "siren_facturation": "a17",
+    "representant": "a23",
+    "entreprise": "cac22"
+  },
+  "motifs": {
+    "E01": "cac1",
+    "E02": "cac2",
+    "E23": "cac18",
+    "E24": "cac19",
+    "E25": "cac20",
+    "E30": "cac21"
+  }
+}
