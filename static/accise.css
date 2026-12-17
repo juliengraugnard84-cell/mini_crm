@@ -1,4 +1,8 @@
 .acc{max-width:1280px;margin:auto;color:#183852;overflow-wrap:anywhere}
+.acc-response{white-space:pre-wrap;line-height:1.55;padding:16px;background:#f2f7fa;border-left:3px solid #08786f;border-radius:6px;max-height:62vh;overflow:auto}
+.acc-dialog{margin-top:16px;border-top:1px solid #dae7ef;padding-top:12px}
+.acc-dialog summary{cursor:pointer;color:#105f98;font-weight:600}
+.acc #apercu,.acc #dialogue,.acc #lecture{scroll-margin-top:85px}
 .acc-review{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
 .acc-source{position:sticky;top:76px;max-height:calc(100vh - 100px);overflow:auto}
 .acc-source img{width:100%;height:auto}

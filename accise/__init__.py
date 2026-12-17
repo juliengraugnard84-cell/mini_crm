@@ -53,7 +53,8 @@ def register_accise(crm):
             cur.execute("""SELECT to_regclass('accise_dossiers'),to_regclass('accise_jobs'),
                            to_regclass('accise_controles'),to_regclass('accise_regles'),to_regclass('accise_etudes'),
                            to_regclass('accise_modeles'),to_regclass('accise_revisions_modeles'),
-                           to_regclass('accise_declarations')""")
+                           to_regclass('accise_declarations'),to_regclass('accise_ia_parametres'),
+                           to_regclass('accise_couts_api'),to_regclass('accise_assistant')""")
             if not all(cur.fetchone()):
                 return 'Synergy Accise nécessite la migration administrateur.', 503
 
@@ -137,7 +138,7 @@ def register_accise(crm):
         years = sorted(annual,reverse=True)
         return render_template('accise/home.html', rows=rows, counts=Counter(r['statut'] for r in rows),
                                urgent=sum(bool(r['alerte']) for r in rows), annual=annual, years=years,
-                               fiscal_alerts=alerts(cur,today),monthly=monthly, peak=max(monthly.values(),default=1))
+                               ai_cost=totals(cur),fiscal_alerts=alerts(cur,today),monthly=monthly, peak=max(monthly.values(),default=1))
 
     @bp.route('/nouveau', methods=['GET','POST'])
     @bp.route('/<int:case_id>/modifier', methods=['GET','POST'])
@@ -208,4 +209,7 @@ def register_accise(crm):
     register_fiscal(bp, crm, transactional)
     from .forms import register_forms
     register_forms(bp,crm,transactional)
+    from .ai_provider import totals
+    from .ai_routes import register_ai
+    register_ai(bp,crm)
     crm.app.register_blueprint(bp)

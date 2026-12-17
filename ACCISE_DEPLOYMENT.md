@@ -1,5 +1,20 @@
 # Installation et retour arrière
 
+## Passage à la phase 6
+
+Après recette isolée, lancer `venv\Scripts\python.exe migrate_accise.py --local`. Vérifier la sauvegarde, les dix-neuf tables, l’absence d’activation et le registre de coûts vide à la première installation. Relancer le CRM local. La bibliothèque requests est déjà une dépendance du CRM. L’assistant local fonctionne sans configuration.
+
+Pour une activation ultérieure expressément autorisée, configurer uniquement côté serveur les variables suivantes.
+
+| Variable | Rôle |
+|---|---|
+| ACCISE_AI_ENABLED | Autorisation du serveur. Désactivée par défaut. |
+| OPENAI_API_KEY | Secret fourni par le serveur. Ne jamais le saisir dans un dossier ou le versionner. |
+| ACCISE_AI_MODELS | Identifiants autorisés séparés par des virgules. Sans liste, OPENAI_MODEL sert de modèle unique. Vérifier la compatibilité avec Responses et les schémas stricts. |
+| ACCISE_MONTHLY_BUDGET | Limite serveur en USD par mois civil de Paris. Zéro par défaut. |
+
+L’administrateur doit encore choisir le modèle, confirmer les tarifs maximaux et autoriser les appels dans « IA et coûts ». Le plafond effectif est le plus faible des deux budgets. Les tarifs saisis doivent être revus lors des changements de modèle ou de prix. Ce suivi estimatif ne couvre pas les autres applications utilisant la même clé. Rapprocher les appels incertains avec la facture du fournisseur. Les désactiver dans le CRM ou côté serveur empêche les nouveaux appels, sans annuler les demandes déjà engagées. Conserver les tables lors d’un retour arrière.
+
 ## Passage à la phase 5
 
 Mettre à jour les dépendances, dont pypdf. Exécuter les tests isolés avec les quatre PDF vierges dans instance/local_crm/qa. Utiliser les noms officiels répertoriés dans accise/cerfa. Exécuter `venv\Scripts\python.exe migrate_accise.py --local` après recette, vérifier les seize tables, puis `venv\Scripts\python.exe import_accise_cerfa.py --local`. La commande utilise les copies locales si disponibles, sinon télécharge les originaux épinglés depuis la DGFiP. Aucun modèle n’est activé. Redémarrer le lanceur local.

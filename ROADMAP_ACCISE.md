@@ -48,8 +48,9 @@
 
 ## 6. IA facultative
 
-- [ ] Activation explicite, schémas de réponse, minimisation, cache, coûts, plafonds et fonctionnement hors API.
-- [ ] Assistant par dossier, anomalies, interprétation et synthèses sous contrôle humain.
+- [x] Activation explicite, schémas de réponse, minimisation, cache, coûts, plafonds et fonctionnement hors API.
+- [x] Assistant local par dossier, anomalies, suggestions de lecture, synthèses et projets de courrier sous contrôle humain.
+- [ ] Avant tout appel réel, vérifier le cadre de traitement, les autorisations, les modèles et les tarifs. Recette réseau sur données synthétiques uniquement après autorisation de la dépense.
 
 ## 7. Exploitation
 

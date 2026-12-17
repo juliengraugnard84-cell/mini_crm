@@ -1,6 +1,7 @@
 {% extends 'accise/layout.html' %}
 {% block workspace %}
 {% set f=request.args %}
+<p>OpenAI ce mois · {{ ai_cost.appels }} appel(s) · {{ fr(ai_cost.utilise) }} USD estimés · {{ fr(ai_cost.retenu) }} USD réservés · <a href="{{ url_for('accise.ai_settings') }}">Voir les coûts</a></p>
 {% if fiscal_alerts %}<section class="acc-box"><h2>Échéances fiscales à contrôler · tous dossiers ouverts</h2>
 {% for a in fiscal_alerts %}<p><a href="{{ url_for('accise.tax',case_id=a.dossier_id,exercice=a.exercice_id) }}">{{ a.entreprise }}</a> · {{ fr(a.echeance) }} · {{ a.alerte }}</p>{% endfor %}</section>{% endif %}
 <form class="acc-box acc-grid" method="get">

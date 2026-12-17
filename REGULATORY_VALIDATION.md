@@ -59,6 +59,12 @@ Les originaux et leurs notices sont stockés en base locale. Les cartes JSON sou
 
 Décision de recette · zéro activation. Vérifier les codes pour la période de consommation, les arrondis, l’unité des pourcentages, la période de référence, le comportement des calculs intégrés lors de l’ouverture dans le lecteur cible et les pièces de preuve avant toute utilisation. Les reports ZNI proviennent de montants contrôlés manuellement. Les anciennes études avec avoirs, montants partiels ou périodes hors délai ne doivent pas être converties sans rapprochement complémentaire.
 
+## Phase 6 · assistance facultative
+
+La recette utilise un transport simulé et des données fictives. Les suggestions ne sont jamais des références réglementaires. Aucune nouvelle hypothèse, preuve fiscale, règle ou validation de formulaire n’est produite par le modèle. Vérifier chaque étiquette, chaque citation et chaque demande de justificatif avec les documents originaux. Une réponse absente, incomplète ou incertaine impose une revue humaine. Le moteur déterministe conserve l’exclusivité des calculs et les décisions restent sous contrôle administratif.
+
+Avant une recette distante, documenter séparément les autorisations, le modèle, les tarifs, le périmètre des données, les conditions de conservation et les résultats indépendants attendus. L’intégration technique ne vaut pas autorisation de transfert.
+
 ## Suivi des références
 
 Contrôler la référence, le numéro CERFA éventuel, la notice, le millésime, la validité, la procédure et le périmètre de chacune des références demandées.

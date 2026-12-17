@@ -1,5 +1,15 @@
 # Journal des changements
 
+## 17 décembre 2026 · Synergy Accise · phase 6 locale
+
+Assistant de dossier, questions locales sur les contrôles et les études, projets de courriers, analyse facultative d’extraits et suivi des coûts. Aucune activation, requête réelle au fournisseur, dépense ou mise en production.
+
+- Création de accise/ai_provider.py, accise/ai_routes.py, accise/assistant.py, accise_ai.sql, templates/accise/assistant.html, templates/accise/ai_settings.html et tests/test_accise_ai.py.
+- Modification de accise/__init__.py, accise/controls.py, migrate_accise.py, static/accise.css et des vues detail.html, document.html, home.html et layout.html dans templates/accise. Mise à jour des cinq guides ACCISE, de la feuille de route, du registre de validation et du journal.
+- Sauvegarde vérifiée mini-crm-local-20261217-142914-674917.zip puis ajout de accise_ia_parametres, accise_couts_api et accise_assistant. Contrôle en lecture seule après installation de 19 tables, aucun paramétrage actif, aucun échange, aucune consommation.
+- 216 tests réussis, aucun ignoré, dont 12 nouveaux tests avec PostgreSQL isolé et transport API simulé. Accès directs, rôle en base, CSRF, masquage, contenu non justifié, confirmation altérée, changement de source, indisponibilité, cache, coûts et plafond entre l’aperçu et l’envoi contrôlés. Les indisponibilités de stockage et de base simulées par les tests du CRM sont attendues.
+- Le dialogue local reconnaît des thèmes. Le service distant peut seulement proposer des étiquettes et sélectionner des extraits existants. La qualité sur données réelles, les tarifs, le traitement des données et la disponibilité du modèle restent à vérifier avant toute autorisation. La phase 7 concerne l’exploitation commerciale.
+
 ## 17 décembre 2026 · Synergy Accise · phase 5 locale
 
 Bibliothèque des formulaires 2026, préremplissage des champs interactifs, contrôle et aperçu par page, conservation des corrections, validation avant téléchargement, ZIP des documents sélectionnés et fiche de télédéclaration. Aucun dépôt, aucun formulaire activé.

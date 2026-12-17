@@ -17,6 +17,7 @@ def migrate(conn):
             cur.execute(Path(__file__).with_name('accise_controls.sql').read_text(encoding='utf-8'))
             cur.execute(Path(__file__).with_name('accise_fiscal.sql').read_text(encoding='utf-8'))
             cur.execute(Path(__file__).with_name('accise_cerfa.sql').read_text(encoding='utf-8'))
+            cur.execute(Path(__file__).with_name('accise_ai.sql').read_text(encoding='utf-8'))
 
 
 def main():

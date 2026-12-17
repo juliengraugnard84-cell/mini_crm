@@ -1,0 +1,35 @@
+{% extends 'accise/layout.html' %}
+{% block workspace %}
+<section class="acc-box"><h2>Assistance et coûts OpenAI</h2>
+<p>{{ 'Appels possibles après confirmation individuelle' if cfg.disponible else 'Appels externes bloqués' }} · Le dialogue local reste disponible dans chaque dossier.</p>
+<div class="acc-cards">
+<div><span>Appels du mois</span><strong>{{ usage.appels }}</strong></div>
+<div><span>Coût estimé · USD</span><strong>{{ fr(usage.utilise) }}</strong></div>
+<div><span>Réservé · USD</span><strong>{{ fr(usage.retenu) }}</strong></div>
+<div><span>Budget · USD</span><strong>{{ fr(cfg.budget) }}</strong></div>
+</div>
+<p>{{ usage.entree }} jetons en entrée · {{ usage.sortie }} en sortie · mois civil de Paris. Les estimations dépendent des tarifs saisis et excluent les remises. Vérifier la facturation du fournisseur.</p>
+{% if cfg.actif %}
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="version" value="{{ cfg.id }}">
+<button name="action" value="couper" class="btn btn-danger">Désactiver les nouveaux appels</button></form>{% endif %}
+</section>
+<section class="acc-box"><h2>Paramètres du module</h2>
+<p>Autorisation serveur {{ 'présente' if cfg.autorise else 'absente' }} · clé {{ 'configurée' if cfg.cle else 'absente' }} · plafond serveur {{ fr(ceiling) }} USD.</p>
+{% if models %}
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="version" value="{{ cfg.id }}">
+<div class="acc-grid"><label>Modèle<select name="modele">{% for name in models %}<option {{ 'selected' if cfg.modele==name }}>{{ name }}</option>{% endfor %}</select></label>
+{% for k,label in [('plafond','Budget mensuel en USD'),('entree','Entrée · USD par million de jetons'),('sortie','Sortie · USD par million de jetons')] %}
+<label>{{ label }}<input required name="{{ k }}" value="{{ cfg[k] }}"></label>{% endfor %}</div>
+<label>Motif et référence des tarifs vérifiés<textarea name="motif" required></textarea></label>
+<p>Vérifiez les tarifs maximaux du modèle et du niveau de service choisi. Enregistrer sans activation interrompt les nouveaux appels.</p>
+<label class="acc-check"><input name="accord" type="checkbox" value="oui">Je confirme les autorisations de traitement, le budget et les tarifs de ce modèle.</label>
+<div class="acc-actions"><button name="action" value="enregistrer" class="btn btn-outline-primary">Enregistrer sans activation</button>
+{% if cfg.autorise and cfg.cle and ceiling>0 %}<button name="action" value="activer" class="btn btn-primary">Autoriser les demandes individuelles</button>{% endif %}</div>
+</form>{% else %}<p>Aucun modèle autorisé par le serveur. Ne saisissez jamais une clé dans le CRM.</p>{% endif %}
+</section>
+<section class="acc-box"><h2>Consommation par dossier et pièce</h2>
+<p>Une demande interrompue sans consommation vérifiable conserve sa provision. Les lectures en cache ne sont pas facturées.</p>
+<div class="acc-grid-scroll"><table><thead><tr><th>Mois</th><th>Dossier</th><th>Pièce</th><th>Modèle</th><th>État</th><th>Appels</th><th>Entrée / sortie</th><th>USD imputés</th></tr></thead><tbody>
+{% for r in ledger %}<tr><td>{{ r.mois.strftime('%m/%Y') }}</td><td><a href="{{ url_for('accise.case_ai',case_id=r.dossier_id) }}">{{ r.dossier_id }}</a></td><td>{{ r.document_id or '—' }}</td><td>{{ r.modele }}</td><td>{{ {'reserve':'En cours','termine':'Terminé','refuse':'Réponse écartée','incertain':'À vérifier'}[r.statut] }}</td><td>{{ r.appels }}</td><td>{{ fr(r.entree) }} / {{ fr(r.sortie) }}</td><td>{{ fr(r.montant) }}</td></tr>
+{% else %}<tr><td colspan="8">Aucun appel enregistré.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

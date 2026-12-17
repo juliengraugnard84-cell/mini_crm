@@ -1,5 +1,13 @@
 # Architecture de Synergy Accise
 
+## Assistance facultative · phase 6
+
+assistant.py construit les réponses locales avec les mêmes contrôles et rapprochements que la phase 3 et les études hors simulation de phase 4. Les questions restent locales. La reconnaissance des thèmes repose sur des mots clés, avec reprise limitée du thème précédent. Les montants, conditions et dates viennent des études en cours de validité.
+
+ai_routes.py sépare la préparation, la confirmation signée de cinq minutes et l’exécution. ai_provider.py utilise l’API Responses en HTTPS sans outil, redirection, envoi de fichier ni relance automatique. Voir le [guide des réponses structurées](https://developers.openai.com/api/docs/guides/structured-outputs?api-mode=responses) et la [référence de création](https://developers.openai.com/api/reference/resources/responses/methods/create). La demande précise store=false. Le schéma strict et les contrôles locaux bornent les résultats à des étiquettes autorisées et des citations exactes. Les synthèses et courriers assemblent localement des lignes choisies. Un texte documentaire ne devient jamais une action.
+
+Le cache est limité au dossier. Son empreinte inclut le modèle, la tâche, la version du moteur, la source et la page. Pour un document, le contexte inclut le SHA-256 du fichier, la révision et le moteur de lecture. Les réservations sont sérialisées sous verrou transactionnel PostgreSQL puis validées avant l’appel. La provision utilise les octets UTF-8 du corps plus une marge de 2 048 jetons et 1 400 jetons maximum en sortie. Le coût après réponse utilise les compteurs d’entrée et sortie sans remise. Une réponse écartée avec consommation connue reste comptabilisée. Une panne sans consommation vérifiable conserve la provision et bloque une nouvelle demande identique.
+
 ## Formulaires · phase 5
 
 Les quatre fichiers JSON de accise/cerfa associent les millésimes 2026 à une empreinte et à des champs AcroForm précis. cerfa_pdf.py contrôle l’arbre des champs et les annotations, conserve les originaux et relit les valeurs générées. Les cases sélectionnées utilisent un tracé vectoriel indépendant des polices locales. Le chemin de superposition sur PDF sans champs exige des zones définies et vérifiées. Aucun des quatre originaux ne le nécessite.

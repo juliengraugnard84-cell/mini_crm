@@ -80,30 +80,36 @@ def read_form(form, fields, doc, meters, years, pages):
     return status, values
 
 
+def control_rows(cur,case,meters,years):
+    case_id=case['id']
+    cur.execute("""SELECT d.id,d.nom,d.categorie,d.revision,j.statut AS traitement,
+            c.ligne,c.statut,c.saisie,c.contexte,c.revision_document,c.version
+        FROM accise_documents d JOIN accise_jobs j ON j.document_id=d.id
+        LEFT JOIN (SELECT DISTINCT ON (document_id,ligne) * FROM accise_controles
+            WHERE dossier_id=%s ORDER BY document_id,ligne,version DESC) c ON c.document_id=d.id
+        WHERE d.dossier_id=%s AND d.etat='actif' AND d.extension<>'zip'
+        ORDER BY d.id DESC,c.ligne""",(case_id,case_id))
+    rows = []
+    for record in cur.fetchall():
+        row = dict(record)
+        row['compta'] = row['categorie'] in BOOKS
+        if row['categorie'] not in ENERGY+BOOKS+('inconnu',):
+            continue
+        row['ligne'] = row['ligne'] or 1
+        if row['statut'] and (row['revision_document']!=row['revision'] or
+                row['contexte']!=context(case,row['saisie'],meters,years)):
+            row['statut']='à revoir'
+        rows.append(row)
+    return rows
+
+
 def register_controls(bp, crm, transactional):
     @bp.get('/<int:case_id>/controle')
     @transactional
     def controls(cur,case_id):
         case = db.get_case(cur,case_id)
         meters,years = perimeter(cur,case_id)
-        cur.execute("""SELECT d.id,d.nom,d.categorie,d.revision,j.statut AS traitement,
-                c.ligne,c.statut,c.saisie,c.contexte,c.revision_document,c.version
-            FROM accise_documents d JOIN accise_jobs j ON j.document_id=d.id
-            LEFT JOIN (SELECT DISTINCT ON (document_id,ligne) * FROM accise_controles
-                WHERE dossier_id=%s ORDER BY document_id,ligne,version DESC) c ON c.document_id=d.id
-            WHERE d.dossier_id=%s AND d.etat='actif' AND d.extension<>'zip'
-            ORDER BY d.id DESC,c.ligne""",(case_id,case_id))
-        rows = []
-        for record in cur.fetchall():
-            row = dict(record)
-            row['compta'] = row['categorie'] in BOOKS
-            if row['categorie'] not in ENERGY+BOOKS+('inconnu',):
-                continue
-            row['ligne'] = row['ligne'] or 1
-            if row['statut'] and (row['revision_document']!=row['revision'] or
-                    row['contexte']!=context(case,row['saisie'],meters,years)):
-                row['statut']='à revoir'
-            rows.append(row)
+        rows=control_rows(cur,case,meters,years)
         scope = request.args.get('perimetre','')
         options = {}
         for m in meters:

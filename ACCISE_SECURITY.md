@@ -1,5 +1,11 @@
 # Sécurité de Synergy Accise
 
+## Assistant · phase 6
+
+Les paramètres, questions et lectures passent par la vérification administrateur en base et les protections CSRF existantes. La clé OPENAI_API_KEY n’est ni enregistrée dans le CRM ni rendue au navigateur. Les entrées, extraits, messages du fournisseur et réponses ne doivent jamais être copiés dans les journaux applicatifs ou les outils commerciaux. Les échanges et indices conservés en base restent des données confidentielles. Inclure ces données et leurs sauvegardes dans la politique de conservation et d’accès.
+
+Le masquage de motifs et de champs connus est imparfait. Avant confirmation, relire la totalité de l’extrait, notamment les noms, secrets, références et numéros. Si nécessaire, réduire la sélection ou utiliser la voie locale. Vérifier la base juridique du traitement, les conditions contractuelles et la conservation par le fournisseur avant activation. Le réglage store=false ne prouve pas une absence de conservation chez le fournisseur. Les résultats restent des propositions sans aucun droit d’écriture dans les pièces, règles, études, formulaires ou communications.
+
 ## Formulaires · phase 5
 
 La bibliothèque accepte uniquement des PDF vierges officiels. Vérifier la provenance avant toute ouverture. Un ajout manuel dont l’empreinte est inconnue reste en quarantaine fonctionnelle. Une URL saisie ne prouve pas l’authenticité. Une carte testée correspondant exactement au fichier et une validation explicite sont nécessaires. Le logiciel n’exécute pas les scripts PDF intégrés. Les lecteurs locaux peuvent recalculer des champs à l’ouverture. Vérifier les résultats sur le lecteur cible. Les aperçus de brouillon sont réservés aux administrateurs et l’export est interdit avant validation. Les fichiers restent sensibles et modifiables après téléchargement. Aucun automatisme de signature, de connexion ou de dépôt.

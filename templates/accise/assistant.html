@@ -1,0 +1,68 @@
+{% extends 'accise/layout.html' %}
+{% block workspace %}
+<section class="acc-box">
+<a href="{{ url_for('accise.detail',case_id=case.id) }}">← {{ case.entreprise }}</a>
+<h2>Assistant du dossier</h2>
+<p>{{ s.docs|length }} pièce(s) · {{ s.meters|length }} compteur(s) · {{ s.gaps|length }} période(s) à justifier · {{ s.alerts|length }} contrôle(s)</p>
+<div class="acc-actions">
+<a href="{{ url_for('accise.controls',case_id=case.id) }}">Contrôler les sources</a>
+<a href="{{ url_for('accise.tax',case_id=case.id) }}">Études fiscales</a>
+<a href="{{ url_for('accise.forms',case_id=case.id) }}">Déclarations</a>
+<a href="#lecture">Lecture avancée</a>
+</div></section>
+<section class="acc-box" id="dialogue">
+<h2>Questions au dossier · local</h2>
+<p>Vos questions restent dans le CRM. Les réponses reprennent les données et contrôles disponibles. Toute décision fiscale reste soumise à vérification.</p>
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="action" value="question">
+<div class="acc-actions">{% for q in questions %}<button type="submit" class="btn btn-sm btn-outline-primary" name="question" value="{{ q }}">{{ q }}</button>{% endfor %}</div></form>
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<label>Votre question<textarea required name="question" maxlength="500" rows="2" placeholder="Quelles factures dois-je demander ?"></textarea></label>
+<button name="action" value="question" class="btn btn-primary">Interroger le dossier</button>
+</form>
+{% for msg in messages %}
+<details class="acc-dialog" {{ 'open' if loop.first }}>
+<summary>{{ msg.question }} · {{ msg.instant.strftime('%d/%m/%Y %H:%M') }}</summary>
+{% if msg.empreinte!=s.version %}<p class="acc-warn">Ancienne réponse masquée. Reposez la question avec les données actuelles.</p>
+{% else %}<small>{{ 'Réponse locale' if msg.operation=='local' else 'Proposition externe à vérifier' }} · administrateur {{ msg.auteur }}</small>
+<div class="acc-response">{{ msg.reponse }}</div>{% endif %}</details>
+{% else %}<p>Choisissez une question pour commencer. Les 25 échanges les plus récents s’affichent ici.</p>{% endfor %}
+</section>
+<section class="acc-box" id="lecture">
+<h2>Lecture avancée · facultative</h2>
+<p>OpenAI {{ 'disponible sur confirmation' if cfg.disponible else 'désactivé ou non configuré' }} · ce dossier ce mois · {{ case_usage.appels }} appel(s) · {{ fr(case_usage.utilise) }} USD estimés · {{ fr(case_usage.retenu) }} USD réservés. <a href="{{ url_for('accise.ai_settings') }}">IA et coûts</a></p>
+<p>Commencez par la lecture locale. Sélectionnez seulement les lignes indispensables. Le masquage automatique peut laisser des identifiants visibles.</p>
+<form method="post" action="#apercu"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<div class="acc-grid">
+<label>Besoin<select name="tache">{% for k,v in tasks.items() %}<option value="{{ k }}" {{ 'selected' if request.form.get('tache')==k }}>{{ v }}</option>{% endfor %}</select></label>
+<label>Pièce pour classement ou extraction<select name="document"><option value="">Choisir la pièce</option>
+{% for d in s.docs if d.pages and d.statut=='termine' %}<option value="{{ d.id }}" {{ 'selected' if request.values.get('document')==d.id|string }}>{{ d.id }} · {{ d.nom }} · {{ d.pages }} p.</option>{% endfor %}</select></label>
+<label>Page ou feuille<input type="number" min="1" name="page" value="{{ request.form.get('page',1) }}"></label>
+<label>Première ligne<input type="number" min="1" name="debut" value="{{ request.form.get('debut',1) }}"></label>
+<label>Dernière ligne<input type="number" min="1" name="fin" value="{{ request.form.get('fin',12) }}"></label>
+</div>
+<button name="action" value="preparer" class="btn btn-outline-primary">Afficher l’extrait et estimer sans envoyer</button></form>
+{% if p %}
+<div id="apercu">
+{% if p.local %}<h3>Lecture locale déjà disponible</h3>
+{% for value in p.local %}<p>{{ value }}</p>{% endfor %}{% endif %}
+<h3>Contenu du dossier prévu pour l’envoi</h3>
+<p>{{ tasks[p.task] }} · {{ p.source|length }} caractères. Aucune pièce jointe ni question du dialogue.</p>
+<div class="acc-response">{{ p.source }}</div>
+{% if p.hit and p.hit.statut=='termine' %}<p>Résultat en cache · aucun envoi ni coût supplémentaire.</p>
+{% elif p.hit %}<p class="acc-warn">Analyse déjà réservée ou coût incertain. Nouvel envoi bloqué.</p>
+{% elif cfg.disponible %}
+<p>{{ cfg.modele }} · provision pour {{ p.bound }} jetons en entrée et {{ limit }} en sortie · {{ fr(p.maximum) }} USD. Solde avant appel {{ fr(cfg.budget-usage.utilise-usage.retenu) }} USD.</p>
+{% if p.maximum+usage.utilise+usage.retenu>cfg.budget %}<p class="acc-warn">Budget insuffisant. Appel bloqué.</p>{% endif %}
+{% else %}<p>Les appels externes restent bloqués. La lecture locale est disponible.</p>{% endif %}
+{% set reuse=p.hit and p.hit.statut=='termine' %}
+{% if reuse or (not p.hit and cfg.disponible and p.maximum+usage.utilise+usage.retenu<=cfg.budget) %}
+<form method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="accord" value="{{ p.ticket }}">
+{% for k,v in p.args.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+{% if reuse %}<input type="hidden" name="autorisation" value="oui">
+{% else %}<label class="acc-check"><input type="checkbox" name="autorisation" value="oui" required>J’ai vérifié cet extrait. J’autorise son envoi à OpenAI et la dépense estimée pour cet appel uniquement.</label>{% endif %}
+<button name="action" value="confirmer" class="btn btn-primary">{{ 'Relire sans appel' if reuse else 'Envoyer cet extrait à OpenAI' }}</button></form>{% endif %}
+</div>{% endif %}
+</section>
+{% endblock %}

@@ -1,5 +1,13 @@
 # Base de données de Synergy Accise
 
+## Assistant · phase 6
+
+La migration additive accise_ai.sql ajoute trois tables. Aucune ligne de configuration ne signifie que l’API est inactive.
+
+- accise_ia_parametres conserve les révisions de la configuration et leur auteur, le modèle, le budget et les tarifs saisis en USD. La clé reste hors base.
+- accise_couts_api associe chaque réservation à un mois civil de Paris, une version de configuration et un dossier. Pour une pièce, la clé étrangère composite contrôle le dossier. Le registre conserve les jetons connus, le montant estimé, le statut, l’empreinte de la demande et les seuls éléments de réponse acceptés. Une confirmation possède un identifiant unique. Les coûts sont calculés en Decimal et enregistrés en NUMERIC.
+- accise_assistant rattache les échanges à leur auteur, leur dossier et leur contexte. Les propositions distantes et lectures en cache renvoient à leur demande. Les réponses périmées restent en base et sont masquées à l’écran. L’historique ne modifie aucune validation métier.
+
 ## Déclarations · phase 5
 
 accise_cerfa.sql ajoute trois tables. accise_modeles conserve les originaux en BYTEA, la référence, la notice intégrée, l’empreinte, la source, la date d’import et la carte des champs. accise_revisions_modeles conserve les décisions de revue, dates de clôture et régimes couverts. accise_declarations rattache des versions successives à une étude et un dossier, avec auteur, motif, identifiants des contrôles, décisions, reports et ZIP privé vérifié par SHA-256. Une validation reprend les octets exacts du brouillon. Une correction crée une nouvelle ligne et rend le précédent export caduc. Prévoir la croissance des sauvegardes PostgreSQL, notamment pour les exercices multisites.

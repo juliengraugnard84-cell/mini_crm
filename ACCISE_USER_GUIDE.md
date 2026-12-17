@@ -1,5 +1,13 @@
 # Synergy Accise · guide de prise en main
 
+## Assistant du dossier
+
+1. Depuis le dossier, choisir « Assistant du dossier ». Les questions proposées et la saisie libre fonctionnent localement, même hors connexion. Demander les factures manquantes, une explication de la VA, une échéance, une synthèse ou un projet de courrier. La lecture repose sur les thèmes reconnus et les contrôles du CRM. Reposer la question si les sources ont changé.
+2. Pour une pièce complexe, partir de « Examiner un extrait avec l’assistant ». Choisir une page et une plage de 1 à 40 lignes, limitée à 3 500 caractères. Vérifier d’abord la lecture locale. La préparation n’envoie rien. Les autres tâches utilisent la description d’activité ou les points à contrôler du dossier.
+3. Si l’API a été autorisée, vérifier le masquage, les données affichées, le modèle et la provision. Ne jamais confirmer un extrait contenant des informations non autorisées. Seule la confirmation individuelle déclenche une requête. Si un résultat existe pour cette même lecture, il est réutilisé gratuitement.
+4. Les propositions nécessitent une comparaison avec les originaux. Les corrections restent à faire dans les écrans de contrôle. Aucun courrier n’est envoyé et aucune proposition ne valide un droit fiscal.
+5. « IA et coûts » présente le budget mensuel, les jetons, les coûts estimés et les provisions par dossier et pièce. Une panne ne bloque pas la voie locale. Une provision incertaine reste retenue pour éviter une seconde dépense.
+
 ## CERFA et déclarations fiscales
 
 1. Dans « Modèles CERFA », ouvrir le PDF original, lire la notice et vérifier la référence, les dates de clôture couvertes, l’applicabilité à la date d’utilisation, les régimes et les correspondances. Chaque décision demande un motif. Le rappel à 30 jours est un choix de suivi interne.
