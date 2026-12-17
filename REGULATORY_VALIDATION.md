@@ -19,6 +19,10 @@ Sources prioritaires à consulter pour chaque période
 - https://eur-lex.europa.eu/
 - https://www.impots.gouv.fr/
 
+## Pièces justificatives · 17 décembre 2026
+
+La phase 2 conserve les originaux, versions et lectures par page ou feuille. Le classement validé par l’administrateur ne valide ni une assiette, ni un taux, ni un droit à remboursement. En cas de doublon possible, de lecture incertaine ou de rattachement ambigu, comparer les originaux et faire confirmer le choix avant toute exploitation. Les essais synthétiques ne valent pas validation réglementaire. Aucune règle ou formulaire activé.
+
 ## Bibliothèque prévue
 
 Contrôler la référence, le numéro CERFA éventuel, la notice, le millésime, la validité, la procédure et le périmètre de chacune des références demandées.

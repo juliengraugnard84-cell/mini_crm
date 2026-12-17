@@ -15,9 +15,12 @@
 
 ## 2. Documents
 
-- [ ] Dépôt multiple, ZIP borné et contrôlé, contrôle des types et des doublons.
-- [ ] Originaux et versions sur S3 privé, classification, reclassement, accès temporaires et conservation.
-- [ ] PDF texte, OCR, file PostgreSQL, reprise, progression et test de charge.
+- [x] Dépôt multiple, ZIP borné et contrôlé, contrôle des types et des doublons.
+- [x] Originaux et versions en local, classement, reclassement, accès temporaires et retrait motivé.
+- [x] Lecture PDF, OCR français, tableurs et CSV, file PostgreSQL, reprise et progression.
+- [x] Essai local de 120 pièces avec extraction simulée et contrôle du verrou de traitement.
+- [ ] Vérifier sur environnement autorisé le stockage S3 privé, les sauvegardes et la restauration des pièces.
+- [ ] Mesurer la charge réelle de lots scannés sur Render avant toute décision de déploiement.
 
 ## 3. Énergie et comptabilité
 
