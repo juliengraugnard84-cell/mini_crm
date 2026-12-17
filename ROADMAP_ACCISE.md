@@ -32,9 +32,11 @@
 
 ## 4. Fiscalité
 
-- [ ] Référentiel daté et versionné, tarifs et régimes validés.
-- [ ] Valeur ajoutée, ratios, qualification, simulations et remboursements déterministes.
-- [ ] Calcul documenté des délais, invalidation après correction et indicateurs fiscaux.
+- [x] Référentiel daté et versionné, sources officielles et circuit de validation explicite.
+- [x] Valeur ajoutée, ratios, comparaison des tranches, simulations et solde hors ZNI pour le modèle documenté.
+- [x] Échéances à fin d’année paramétrables, exceptions manuelles, alertes et invalidation après correction.
+- [ ] Recette juridique et comptable indépendante des tarifs, régimes et délais par période. Aucune règle livrée active.
+- [ ] Compléter les périodes historiques et les régimes particuliers. Qualifier séparément la ZNI, les autres méthodes, les périmètres infra-entreprise et les exceptions.
 
 ## 5. Formulaires
 

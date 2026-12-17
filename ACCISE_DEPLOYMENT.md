@@ -1,5 +1,9 @@
 # Installation et retour arrière
 
+## Passage à la phase 4
+
+Après la recette isolée, lancer `venv\Scripts\python.exe migrate_accise.py --local`. Vérifier la sauvegarde, les treize tables et l’absence de règles actives à la première installation. Relancer le CRM local. Aucune dépendance ou infrastructure supplémentaire. Un retour à la version précédente conserve les tables. Ne transférer ni règles ni études de test en exploitation.
+
 ## Passage à la phase 3
 
 Après les tests isolés, exécuter `venv\Scripts\python.exe migrate_accise.py --local` sur le poste local. Le script sauvegarde et vérifie avant la migration additive. Contrôler la présence de la onzième table accise_controles puis relancer le CRM local. Aucune nouvelle dépendance. Pour un retour applicatif, conserver la table et l’historique. Aucune migration distante sans autorisation.

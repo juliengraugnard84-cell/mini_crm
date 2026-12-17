@@ -1,5 +1,9 @@
 # Sécurité de Synergy Accise
 
+## Études et référentiel · phase 4
+
+Les écrans fiscaux dépendent du même contrôle en base et de la protection CSRF. Les écritures sont transactionnelles et les versions concurrentes refusées. Aucune règle utilisable par défaut. Les URL sont limitées à des domaines officiels HTTPS. Le serveur ne récupère aucun document distant. L’administrateur doit contrôler le contenu, dater et conserver les preuves dans un emplacement protégé et vérifier leur empreinte. Le logiciel vérifie le format de cette empreinte, sans consulter l’archive. La validation humaine peut être enregistrée par le même compte administrateur. Elle ne constitue pas un contrôle indépendant automatique. Les données fiscales et simulations sont exclues des flux commerciaux.
+
 ## Vérification des sources · phase 3
 
 Les deux routes de contrôle héritent de la vérification administrateur en base. Les pièces, pages, compteurs et exercices sont vérifiés dans le dossier. Les aperçus passent par la route signée de l’original, qui rend des PNG dans le processus de lecture isolé. Pas de lecteur PDF externe. Les versions sont conservées dans le schéma métier et soumises aux mêmes restrictions que les originaux. Les liens ne contiennent aucun montant ou texte extrait. Ne pas exporter les données de contrôle vers les outils commerciaux.

@@ -1,5 +1,13 @@
 # Synergy Accise · guide de prise en main
 
+## Étude fiscale · phase 4
+
+1. Dans le dossier, ouvrir « Étude fiscale » et choisir l’exercice. La simulation libre permet de tester une VA, une consommation, des factures supplémentaires, un seuil et des tarifs hypothétiques. Elle ne conserve rien et ne tient pas compte des délais.
+2. Dans « Référentiel », partir d’une fiche vide ou d’un exemple documentaire. Attribuer un code distinct par tranche et période. Renseigner les textes, les conditions, les limites, le mode de calcul et les dates. Pour soumettre à vérification, conserver une copie datée des références et des tests, puis indiquer son emplacement interne et son empreinte SHA-256. Ne valider la version inchangée qu’après revue humaine. Une nouvelle version, y compris un brouillon, suspend la précédente.
+3. Revenir au dossier. Vérifier les factures, la couverture de tous les compteurs et les justificatifs. Scinder manuellement les lignes qui franchissent un exercice, une année ou un changement de régime à partir de relevés vérifiables. Ne pas utiliser une répartition estimée pour établir le droit.
+4. Pour une étude complète, renseigner les conditions et les postes comptables requis à partir des sources, y compris les zéros justifiés. Pour chaque ligne, sélectionner une règle applicable ou « Hors demande ». Saisir le tarif normal et la part de taxe réellement supportée hors majoration, correspondant aux seuls MWh éligibles. Documenter les corrections, avoirs, remboursements et démarches antérieures. Toute dérogation au délai exige sa propre justification et une confirmation.
+5. Enregistrer une simulation ou une étude. Examiner les alertes et la comparaison de tranches. Sans confirmation, le montant récupérable n’est pas validé. La conclusion ne vaut que pour la sélection étudiée. Pour corriger une étude, reprendre l’exercice complet. Ne pas additionner des versions ou des regroupements. Surveiller les échéances sur le tableau de bord Accise. Aucun envoi aux impôts.
+
 ## Ouvrir le module
 
 Utiliser le CRM local sur le PC après migration et redémarrage. Se connecter avec le compte administrateur local. Dans Revenus, choisir « CSPE / Accise électricité ». La rubrique commerciale « Dossiers CSPE » reste distincte. Utiliser uniquement des données fictives pendant la recette.

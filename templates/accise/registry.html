@@ -1,0 +1,46 @@
+{% extends 'accise/layout.html' %}
+{% block workspace %}
+<section class="acc-box">
+<h2>Référentiel réglementaire</h2>
+<p>Seules les dernières versions validées sont proposées aux dossiers. Une nouvelle version suspend la précédente. Toute modification du registre impose une nouvelle revue des études.</p>
+{% for code,r in rules.items() %}<p><a href="?code={{ code }}">{{ code }} · {{ r.definition.titre }}</a> · v{{ r.version }} · {{ f.STATES[r.statut] }} · {{ r.definition.debut }} → {{ r.definition.fin }} · {{ r.definition.tarif }} €/MWh</p>
+{% else %}<p class="acc-warn">Aucune règle enregistrée. Les modèles et tarifs ci-dessous sont documentaires.</p>{% endfor %}
+<div class="acc-actions">{% for name,url in f.SOURCES.items() %}<a href="{{ url }}" target="_blank" rel="noreferrer">{{ name }}</a>{% endfor %}</div>
+</section>
+<section class="acc-box"><h2>Tarifs historiques normaux · €/MWh</h2>
+<p>Repères DGFiP à vérifier, majoration ZNI comprise à partir d’août 2025. Ne pas les utiliser comme preuve de paiement. Aucune extrapolation au-delà des périodes affichées.</p>
+<div class="acc-grid-scroll"><table><tr><th>Période</th><th>Ménages et assimilés</th><th>PME</th><th>Haute puissance</th></tr>
+{% for a,b,x,y,z in f.NORMAL %}<tr><td>{{ a }} → {{ b }}</td><td>{{ x }}</td><td>{{ y }}</td><td>{{ z }}</td></tr>{% endfor %}</table></div>
+</section>
+<section class="acc-box" id="regle">
+<h2>{{ 'Version suivante · '+row.code if row else 'Préparer une règle' }}</h2>
+<p>Modèles non validés. Vérifier les dates, les textes et la méthode avant toute utilisation.</p>
+<div class="acc-actions"><a href="?">Fiche vide</a>{% for ex in examples %}<a href="?exemple={{ loop.index0 }}#regle">{{ ex.titre }}</a>{% endfor %}</div>
+<p>{{ f.FORMULA }} {{ f.BALANCE }} Montants au centime, demi vers le haut. Uniquement pour les cas où cette méthode est confirmée. Majoration ZNI à instruire séparément.</p>
+<form method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="version" value="{{ row.version+1 if row else 1 }}">
+<div class="acc-grid">
+<label>Identifiant stable<input name="code" required maxlength="48" value="{{ row.code if row else data.get('code','') }}" {{ 'readonly' if row }}></label>
+<label>Régime<select name="modele">{% for k,v in f.MODELS.items() %}<option value="{{ k }}" {{ 'selected' if data.modele==k }}>{{ v }}</option>{% endfor %}</select></label>
+<label>Point de départ du délai au 31 décembre<select name="fait">{% for k,v in f.EVENTS.items() %}<option value="{{ k }}" {{ 'selected' if data.get('fait','manuel')==k }}>{{ v }}</option>{% endfor %}</select></label>
+{% for k,v in f.FIELDS.items() %}
+<label>{{ v }}
+{% if k in ('conditions','exceptions','modalites') %}<textarea name="{{ k }}" required>{{ data.get(k,'') }}</textarea>
+{% else %}<input name="{{ k }}" value="{{ data.get(k,'') }}" type="{{ 'date' if k in ('debut','fin','controle') else 'url' if k.startswith('source') or k=='url' else 'text' }}" {{ 'required' if k not in ('reference','seuil','plafond','annees','archive','sha256') }}>{% endif %}
+</label>{% endfor %}
+</div>
+<p>La référence et le seuil concernent les modèles d’intensité. Laisser le maximum vide pour un intervalle sans borne supérieure. Une date manuelle impose une expertise.</p>
+<label>Motif et références de la revue humaine<textarea name="motif" required>{{ request.form.get('motif','') }}</textarea></label>
+<label class="acc-check"><input type="checkbox" name="accord" value="oui">Je confirme la revue des sources, de leur validité, de la méthode et de ses limites pour cette version exacte.</label>
+<div class="acc-actions">
+<button class="btn btn-outline-primary" name="statut" value="brouillon">Enregistrer le brouillon</button>
+<button class="btn btn-primary" name="statut" value="verification">Soumettre à vérification</button>
+{% if row and row.statut=='verification' %}<button class="btn btn-outline-primary" name="statut" value="valide">Valider et rendre utilisable</button>{% endif %}
+{% if row %}<button class="btn btn-outline-secondary" name="statut" value="archive">Archiver</button>{% endif %}
+</div></form></section>
+<section class="acc-box"><h2>Historique</h2>
+{% for r in history %}<details><summary>{{ r.code }} · v{{ r.version }} · {{ f.STATES[r.statut] }} · {{ fr(r.instant) }} · administrateur {{ r.auteur }}</summary><p>{{ r.motif }}</p>
+{% for k,v in r.definition.items() if v %}<p>{{ f.FIELDS.get(k,k) }} · {{ v }}</p>{% endfor %}</details>{% else %}<p>Pas encore de version.</p>{% endfor %}
+</section>
+{% endblock %}

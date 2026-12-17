@@ -1,6 +1,8 @@
 {% extends 'accise/layout.html' %}
 {% block workspace %}
 {% set f=request.args %}
+{% if fiscal_alerts %}<section class="acc-box"><h2>Échéances fiscales à contrôler · tous dossiers ouverts</h2>
+{% for a in fiscal_alerts %}<p><a href="{{ url_for('accise.tax',case_id=a.dossier_id,exercice=a.exercice_id) }}">{{ a.entreprise }}</a> · {{ fr(a.echeance) }} · {{ a.alerte }}</p>{% endfor %}</section>{% endif %}
 <form class="acc-box acc-grid" method="get">
   <label>Entreprise, SIREN ou SIRET<input name="q" value="{{ f.get('q','') }}"></label>
   <label>Exercice couvrant l’année<input name="annee" type="number" min="1" max="9999" value="{{ f.get('annee','') }}"></label>

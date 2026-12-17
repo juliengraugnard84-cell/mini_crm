@@ -1,5 +1,9 @@
 # Base de données de Synergy Accise
 
+## Fiscalité · phase 4
+
+accise_fiscal.sql crée accise_regles et accise_etudes sans précharger de règles. La paire code et version est unique. Une transition crée une ligne horodatée avec auteur, motif et définition JSONB. La dernière version seule peut être utilisée. Une étude conserve les références de contrôle, le dossier, l’exercice, les règles sélectionnées, les postes saisis, les hypothèses, le résultat, le moteur et l’échéance. Les nombres décimaux sont sérialisés sans passage par des flottants. Les simulations enregistrées ont leur propre historique. Les essais libres ne sont pas persistés.
+
 ## Contrôles de phase 3
 
 Le script accise_controls.sql ajoute accise_controles. Chaque écriture crée une version unique par pièce et ligne avec auteur, horodatage, statut, motif, révision documentaire, contexte, propositions sourcées et saisie. Les décimales sont conservées sous forme de chaînes dans JSONB puis traitées en Decimal. La version réglementaire reste nulle. L’historique métier est écrit dans la même transaction sous verrou du dossier. Les cumuls sont reconstruits à la lecture et ne modifient pas les consommations manuelles.

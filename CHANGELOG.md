@@ -1,5 +1,16 @@
 # Journal des changements
 
+## 17 décembre 2026 · Synergy Accise · phase 4 locale
+
+Ajout du référentiel versionné, des études par exercice, de la comparaison des tranches documentées, des simulations, du calcul des délais et des alertes à 90, 60, 30, 15 et 7 jours. Les calculs utilisent Decimal et sont limités aux méthodes documentées dans le guide.
+
+- Création de accise/fiscal.py, accise/tax.py, accise_fiscal.sql, templates/accise/registry.html, templates/accise/tax.html et tests/test_accise_fiscal.py.
+- Modification de accise/__init__.py, migrate_accise.py et des vues detail.html, home.html et layout.html dans templates/accise.
+- Mise à jour de ACCISE_ARCHITECTURE.md, ACCISE_DATABASE.md, ACCISE_DEPLOYMENT.md, ACCISE_SECURITY.md, ACCISE_USER_GUIDE.md, REGULATORY_VALIDATION.md, ROADMAP_ACCISE.md et CHANGELOG.md.
+- Sauvegarde vérifiée mini-crm-local-20261217-090114-461256.zip. Migration locale additive de accise_regles et accise_etudes. Treize tables et zéro règle enregistrée après installation.
+- 199 tests réussis, aucun ignoré, dont 12 tests fiscaux avec données fictives. Contrôles de droits et CSRF, versionnement, saisie, seuils, délais, expiration, simulations, invalidation et part supportée. Correction en recette d’une balise Jinja et d’un identifiant de test réutilisé. Les erreurs simulées des tests CRM sont attendues.
+- Validation indépendante des sources, méthodes, montants et dossiers réels en attente. Aucun calcul ZNI, dépôt, formulaire ou déploiement. La phase 5 prévue concerne les formulaires et leurs notices après validation.
+
 ## 17 décembre 2026 · Synergy Accise · phase 3 locale
 
 L’écran « Contrôle énergie et comptabilité » propose des champs à partir des lectures de phase 2. Il rapproche les pages des factures et des liasses, conserve les validations et corrections, distingue les consommations mesurées des estimations et signale les intervalles non justifiés. La consultation se filtre par compteur ou site.

@@ -1,5 +1,11 @@
 # Architecture de Synergy Accise
 
+## Référentiel et études · phase 4
+
+fiscal.py ne dépend ni de Flask ni d’une IA. Les modèles se limitent à des opérations déterminées dans le code. Les champs descriptifs ne sont jamais exécutés. tax.py relit les contrôles actifs, vérifie le rattachement au dossier et à l’exercice, confronte les sources, sélectionne les versions validées et inscrit un événement métier. Le calcul porte sur un exercice entier à l’échelle de l’entreprise. La comparaison de tranches n’atteste pas les conditions d’activité.
+
+Les volumes mesurés sont convertis en MWh. La comparaison utilise les produits croisés avant arrondi. Le minimum affiché est arrondi au kWh supérieur. Le solde au centime avec demi vers le haut ne convient qu’aux méthodes dont la revue a confirmé cet arrondi. Les échéances sont évaluées en dates civiles. Un changement de version du registre, même pour une règle non utilisée, de révision du dossier, de pièce, de traitement ou de contrôle invalide prudemment les études. Une échéance franchie impose un nouveau calcul. Les résultats anciens restent consultables comme archives. La prochaine phase devra contrôler cette validité avant toute réutilisation.
+
 ## Lecture et contrôle · phase 3
 
 À l’ouverture du contrôle, analysis.py examine les pages de la phase 2 ou une page sélectionnée. L’association de mots, unités, libellés et codes propose des valeurs. Le signal de confiance est qualitatif. Une lecture OCR, un libellé isolé ou des valeurs divergentes demandent une vérification particulière. Les documents complexes peuvent nécessiter une saisie manuelle.

@@ -32,6 +32,20 @@ Références consultées pour les intitulés et les numéros de cases du millés
 
 Vérifier manuellement le millésime, la colonne, le signe, les unités et le périmètre. Les ventes et productions ne constituent pas une formule fiscale. La valeur ajoutée comptable et la CVAE ne sont pas reprises automatiquement. Valider séparément les définitions applicables, les ventilations réglementaires et le traitement des avoirs avant tout usage fiscal. Aucun taux activé, aucune conclusion d’éligibilité.
 
+## Phase 4 · revue documentaire du 17 décembre 2026
+
+La consultation des références ne vaut pas validation juridique. Aucune règle activée en base locale. Les taux sont des repères à recontrôler au jour du fait générateur. Les paramètres des tests sont fictifs.
+
+| Sujet | Source consultée | Contrôle restant |
+|---|---|---|
+| Ancienne TICFE | [Code des douanes, article 266 quinquies C, version de 2021](https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000043811132/2021-05-05) | Reconstituer chaque période antérieure, ses mesures transitoires et procédures. |
+| Exposition et procédés | [CIBS au 20 août 2026](https://www.legifrance.gouv.fr/codes/section_lc/LEGITEXT000044595989/LEGISCTA000044598327/2026-08-20/) | Vérifier les articles L.312-44, 44-1, 45-1, 64 à 68, 71 et 72, dates d’effet, concurrence internationale, usage direct, non-cumul et preuves. |
+| Tarifs | [Codification DGFiP](https://www.impots.gouv.fr/sites/default/files/media/1_metier/2_professionnel/mrrpr/codif_electricite-20250827.pdf) et [notice ERA 2026](https://www.impots.gouv.fr/sites/default/files/formulaires/2040-tic-era-e-sd/2026/2040-tic-era-e-sd_5393.pdf) | Vérifier les classes de puissance, dates et majorations. Les repères affichés couvrent février 2023 à juillet 2026, majoration comprise à partir d’août 2025. Les soldes du moteur excluent cette majoration. |
+| Valeur ajoutée | [Notice VA 2025](https://www.impots.gouv.fr/sites/default/files/formulaires/2040-tic-va-e-sd/2025/2040-tic-va-e-sd_5210.pdf) et [notice VA 2026](https://www.impots.gouv.fr/sites/default/files/formulaires/2040-tic-va-e-sd/2026/2040-tic-va-e-sd_5375.pdf) | Confirmer millésime, régime, périmètre et période de référence. VA nulle ou négative suspendue pour examen, y compris les traitements particuliers de la notice. |
+| Réclamation | [DGFiP, consommateurs d’énergie](https://www.impots.gouv.fr/accises-sur-les-energies-consommateurs-denergie) | Confirmer la clôture, le paiement ou l’émission, la qualification de la démarche et les exceptions. Aucun délai par défaut. |
+
+Avant validation, rapprocher la législation, les décrets, arrêtés, commentaires et éventuelles évolutions postérieures. Documenter les contre-exemples, le calcul indépendant attendu, les corrections de facturation, les règles d’arrondi et l’absence de double imputation. Conserver séparément le dossier de validation daté et vérifier son empreinte. Les résultats synthétiques valident le comportement du code uniquement.
+
 ## Bibliothèque prévue
 
 Contrôler la référence, le numéro CERFA éventuel, la notice, le millésime, la validité, la procédure et le périmètre de chacune des références demandées.

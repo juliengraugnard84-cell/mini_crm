@@ -1,0 +1,114 @@
+{% extends 'accise/layout.html' %}
+{% macro hidden() %}
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="revision" value="{{ case.revision }}">
+<input type="hidden" name="empreinte" value="{{ stamp }}">
+<input type="hidden" name="exercice" value="{{ year.id }}">
+{% endmacro %}
+{% macro field(k,label,default='',required=false,type='text') %}
+<label>{{ label }}<input type="{{ type }}" name="{{ k }}" value="{{ request.form.get(k,default) }}" {{ 'required' if required }}></label>
+{% endmacro %}
+{% block workspace %}
+<section class="acc-box">
+<a href="{{ url_for('accise.detail',case_id=case.id) }}">← {{ case.entreprise }}</a>
+<h2>Étude fiscale · électricité</h2>
+<div class="acc-actions">{% for y in years %}<a class="btn {{ 'btn-primary' if year.id==y.id else 'btn-outline-primary' }}" href="?exercice={{ y.id }}">{{ fr(y.debut) }} → {{ fr(y.fin) }}</a>{% endfor %}
+<a href="{{ url_for('accise.controls',case_id=case.id) }}">Revoir les pièces</a></div>
+{% if not year %}<p>Ajoutez un exercice dans la fiche du dossier pour commencer.</p>{% else %}
+<p>{{ data.invoices|length }} ligne(s) de facture · {{ data.mwh }} MWh de relevés retenus avant vérification du périmètre.</p>
+{% for msg in data.issues %}<p class="acc-warn">{{ msg }}</p>{% endfor %}
+{% if not active %}<p class="acc-warn">Aucune règle validée. Seule la simulation libre est disponible. <a href="{{ url_for('accise.registry') }}">Consulter le référentiel</a></p>{% endif %}
+{% endif %}
+</section>
+{% if year %}
+{% for s in studies %}
+{% set r=s.resultat %}
+<details class="acc-box" {{ 'open' if loop.first }}>
+<summary>{{ 'Simulation · aucun droit acquis' if s.simulation else 'Étude' }} n° {{ s.id }} · {{ fr(s.instant) }} · {{ 'Historique périmé, à recalculer' if s.obsolete else r.statut }}</summary>
+{% if not s.obsolete %}
+<p>Conclusion limitée aux règles et lignes sélectionnées. Une tranche non atteinte ne préjuge pas des autres régimes.</p>
+{% for k,v in r.comparaison.items() %}
+<details><summary>{{ k }} v{{ v.version }} · {{ v.etat }}</summary><p>{{ v.article }} · {{ v.conditions }}</p>
+<p>{{ v.lignes|join(', ') }}</p>{% if v.ratio is defined %}<p>{{ v.ratio }} % · minimum {{ v.minimum }} MWh · manque {{ v.manque }} MWh</p>{% endif %}</details>
+{% endfor %}
+{% for msg in r.alertes %}<p class="acc-warn">{{ msg }}</p>{% endfor %}
+{% if r.potentiel is not none %}<h3>Potentiel hors prescription · {{ r.potentiel }} €</h3>{% endif %}
+{% for k,v in r.regroupements.items() %}<p>{{ k }} · {{ v }} €</p>{% endfor %}
+{% if r.hypothese is not none %}<h3>Estimation conditionnelle · {{ r.hypothese }} €</h3>{% endif %}
+{% if r.prescrit is not none %}<p>Hors délai selon les paramètres retenus · {{ r.prescrit }} € exclus</p>{% endif %}
+{% for code,c in r.ratios.items() %}
+<p>{{ code }} · VA {{ c.va }} € · {{ r.mwh }} MWh
+{% if c.probleme %}{{ c.probleme }}{% else %}· intensité {{ c.ratio }} % · écart {{ c.ecart }} points · minimum {{ c.minimum }} MWh · manque {{ c.manque }} MWh · {{ 'dans la tranche' if c.atteint else 'hors tranche' }}{% endif %}</p>
+{% endfor %}
+<p>Les soldes par ligne sont des calculs intermédiaires hors ZNI. Aucun montant ne vaut accord de remboursement.</p>
+<div class="acc-grid-scroll"><table><thead><tr><th>Année et période</th><th>Site et PDL</th><th>MWh retenus</th><th>Facturée €</th><th>Supportée €</th><th>Normal €/MWh</th><th>Cible €/MWh</th><th>Due €</th><th>Solde €</th><th>Limite</th></tr></thead><tbody>
+{% for x in r.lignes %}<tr><td>{{ x.debut }} → {{ x.fin }}<br>{{ x.ref }}</td><td>{{ x.site }} · {{ x.pdl }}</td><td>{{ x.eligible }}</td><td>{{ x.facturee }}</td><td>{{ x.supportee }}</td><td>{{ x.normal }}</td><td>{{ x.regle }} · {{ x.tarif }}</td><td>{{ x.du }}</td><td>{{ x.solde }}</td><td>{{ x.limite or 'À vérifier' }} {{ '· exclu' if x.expire }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endif %}
+<p>Administrateur {{ s.auteur }} · {{ s.parametres.motif }}</p>
+{% for k,v in s.parametres.criteres.items() %}<p>{{ f.CRITERIA[k] }} · {{ v }}</p>{% endfor %}
+{% for k,v in s.sources.regles.items() %}<p>{{ k }} v{{ v.version }} · <a href="{{ v.definition.url }}" target="_blank" rel="noreferrer">{{ v.definition.article }}</a> · {{ v.definition.formule }}</p>{% endfor %}
+<details><summary>Données et calculs archivés à la date de l’étude</summary><pre>{{ s.parametres|tojson(indent=2) }}
+{{ s.resultat|tojson(indent=2) }}</pre></details>
+</details>
+{% endfor %}
+<details class="acc-box" {{ 'open' if scenario or not active }}>
+<summary>Simulation libre · hypothèses non enregistrées</summary>
+<p>Aucune règle appliquée. Hypothèse d’une tranche minimale et d’un volume entièrement éligible. La taxe nette doit correspondre au volume total simulé. Hors délais et ZNI.</p>
+<form method="post">{{ hidden() }}<div class="acc-grid">
+{% for k,label in [('va','VA hypothétique €'),('volume','Volume initial MWh'),('plus','Ajout de compteurs ou factures MWh'),('repere','Tarif de référence €/MWh'),('minimum','Seuil minimal %'),('cible','Tarif cible €/MWh'),('paye','Taxe nette hypothétique €')] %}
+{{ field(k,label,data.mwh if k=='volume' else '0' if k=='plus' else '',true) }}{% endfor %}
+</div><button name="action" value="hypothese" class="btn btn-outline-primary">Simuler sans enregistrer</button></form>
+{% if scenario %}<p>Intensité = volume total × référence × 100 / VA · {{ fr(scenario.ratio) }} % · écart {{ fr(scenario.ecart) }} points · minimum {{ fr(scenario.minimum) }} MWh · manque {{ fr(scenario.manque) }} MWh.</p>
+<p>{{ 'Seuil non atteint' if scenario.solde is none else 'Solde hypothétique (taxe nette − volume × tarif cible) · '+fr(scenario.solde)+' €' }}. Aucun droit acquis.</p>{% endif %}
+</details>
+<section class="acc-box"><h2>Régimes à examiner</h2>
+<p>L’activité réelle et les procédés sont à justifier. Le code NAF seul ne suffit pas. Vérifier également les régimes sans règle disponible.</p>
+{% for k,label in f.MODELS.items() %}<details><summary>{{ label }}</summary>
+{% for code,r in active.items() if r.definition.modele==k %}{% set d=r.definition %}
+<p>{{ code }} v{{ r.version }} · <a href="{{ d.url }}" target="_blank" rel="noreferrer">{{ d.article }}</a> · {{ d.debut }} → {{ d.fin }} · {{ d.tarif }} €/MWh</p>
+<p>{{ d.conditions }} · {{ d.exceptions }} · {{ d.modalites }}</p>
+{% if d.reference %}<p>Référence {{ d.reference }} €/MWh · seuil inclus {{ d.seuil }} % · plafond exclu {{ d.plafond or 'absent' }}</p>{% endif %}
+<p>{{ d.formule }} Délai · {{ f.EVENTS[d.fait] }} {{ ('+ '+d.annees+' an(s) au 31 décembre') if d.fait!='manuel' }}</p>
+{% else %}<p>Analyse réglementaire complémentaire nécessaire.</p>{% endfor %}</details>{% endfor %}
+</section>
+{% if active and data.invoices %}
+<form method="post">{{ hidden() }}
+<section class="acc-box"><h2>1. Justifier le périmètre de l’entreprise</h2>
+<p>Une seule demande par exercice. Reprendre toutes les lignes concernées à chaque nouvelle étude. Utiliser uniquement pour un périmètre d’entreprise complet.</p>
+{% for k,label in f.CRITERIA.items() %}<label>{{ label }}<select name="{{ k }}">{% for v,t in [('inconnu','Non vérifiable'),('oui','Condition remplie'),('non','Condition non remplie')] %}<option value="{{ v }}" {{ 'selected' if request.form.get(k)==v }}>{{ t }}</option>{% endfor %}</select></label>{% endfor %}
+</section>
+<section class="acc-box"><h2>2. Valeur ajoutée si le régime l’exige</h2><p>{{ f.FORMULA }} Ne pas recopier une VA comptable ou CVAE. Indiquer explicitement les zéros vérifiés.</p>
+{% for l in data.ledgers %}<p><a href="{{ url_for('accise.review',case_id=case.id,key=l.id,line=l.ligne) }}">{{ l.nom }} · v{{ l.version }}</a>
+{% for k,v in l.saisie.items() if k in ['FS 234','FU 238','FW 242'] and v and k not in l.saisie.exclus %} · {{ k }} = {{ v }} €{% endfor %}</p>{% endfor %}
+<div class="acc-grid">{% for k,v in f.LEDGER.items() %}{{ field(k,k+' · '+v+' €') }}{% endfor %}
+{{ field('supplement','MWh supplémentaires en simulation uniquement','0') }}</div></section>
+<section class="acc-box"><h2>3. Vérifier les lignes hors majoration ZNI</h2>
+<p>{{ f.BALANCE }} Saisir la seule part supportée correspondant aux MWh éligibles, avant les corrections détaillées. Un avoir ou remboursement doit être imputé une seule fois.</p>
+{% for a in data.adjustments %}<p><a href="{{ url_for('accise.review',case_id=case.id,key=a.id,line=a.ligne) }}">{{ a.nom }} · ligne {{ a.ligne }}</a></p>{% endfor %}
+{% if data.adjustments %}<label class="acc-check"><input type="checkbox" name="rapproche" value="oui">Avoirs et régularisations rapprochés et ventilés</label>{% endif %}
+{% for i in data.invoices %}{% set p=i.controle|string+'_' %}
+<h3>{{ i.site }} · {{ i.pdl }} · {{ i.numero }}</h3>
+<p>{{ i.ref }} · {{ i.debut }} → {{ i.fin }} · {{ i.mwh }} MWh · taxe facturée {{ i.facturee }} € · tarif constaté {{ i.taux or 'à vérifier' }} €/MWh</p>
+<div class="acc-grid"><label>Règle<select required name="{{ p }}regle"><option value="">Choisir</option>
+{% for k,v in active.items() if v.definition.debut<=i.debut and i.fin<=v.definition.fin %}<option value="{{ k }}" {{ 'selected' if request.form.get(p+'regle')==k }}>{{ k }} · {{ v.definition.tarif }} €/MWh</option>{% endfor %}
+<option value="hors" {{ 'selected' if request.form.get(p+'regle')=='hors' }}>Hors demande</option></select></label>
+{{ field(p+'eligible','MWh éligibles',i.mwh) }}{{ field(p+'supportee','Taxe supportée €') }}{{ field(p+'ajustement','Régularisation signée €','0') }}{{ field(p+'avoir','Avoir €','0') }}{{ field(p+'deja','Déjà remboursé €','0') }}{{ field(p+'evenement','Paiement ou autre fait si requis','',false,'date') }}
+{{ field(p+'normal','Tarif normal vérifié hors ZNI €/MWh') }}
+</div>
+<details><summary>Exception de délai ou démarche antérieure</summary>
+{{ field(p+'exception','Échéance vérifiée','',false,'date') }}
+{{ field(p+'justification','Base juridique, date et référence du justificatif') }}
+<label class="acc-check"><input type="checkbox" name="{{ p }}visa" value="oui">Je valide cette échéance dérogatoire sur justificatif.</label>
+</details>{% endfor %}
+<p>Si une période traverse une année ou un changement de règle, ventiler les lignes dans le contrôle des pièces avant de poursuivre.</p>
+</section>
+<section class="acc-box"><h2>4. Conserver l’étude</h2>
+<label>Justificatifs, motifs des écarts, sources des montants et hypothèses<textarea required name="motif">{{ request.form.get('motif','') }}</textarea></label>
+<label class="acc-check"><input type="checkbox" name="confirme" value="oui">Je valide les sources et conclusions pour les seuls régimes et périodes étudiés.</label>
+<div class="acc-actions"><button class="btn btn-outline-primary" name="action" value="simulation">Enregistrer une simulation</button>
+<button class="btn btn-primary" name="action" value="etude">Enregistrer l’étude</button></div></section>
+</form>
+{% endif %}
+{% endif %}
+{% endblock %}
