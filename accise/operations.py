@@ -1,4 +1,5 @@
 """Administrative follow-up is versioned independently of the tax evidence."""
+from collections import defaultdict
 from datetime import date
 from decimal import Decimal as D, ROUND_HALF_UP
 import hashlib
@@ -7,7 +8,7 @@ from io import BytesIO
 
 from flask import abort, redirect, render_template, request, send_file, session, url_for
 
-from . import database as db, forms, fiscal, reports
+from . import database as db, forms, fiscal, reports, tax
 from .assistant import snapshot
 from .domain import day, number, text, STATUSES
 
@@ -45,7 +46,27 @@ def history(cur, case_id):
     return [dict(r) for r in cur.fetchall()]
 
 
-def totals(cur, case_id, studies, events):
+def accounts(cur, keys, events):
+    cur.execute("""SELECT dossier_id,sum(CASE WHEN statut='termine' THEN coalesce(cout,maximum) ELSE maximum END)
+                   FROM accise_couts_api WHERE dossier_id=ANY(%s) AND statut<>'refuse' GROUP BY dossier_id""",(keys,))
+    costs = dict(cur.fetchall())
+    cur.execute("""SELECT to_regclass('finance_invoices'),to_regclass('finance_payments'),
+                   to_regclass('finance_invoice_lines'),to_regclass('finance_profiles'),to_regclass('finance_settings')""")
+    ready = all(cur.fetchone())
+    invoices = defaultdict(list)
+    owners = {e['details']['id']:k for k in keys for e in events[k] if e['nature']=='facture'}
+    if owners and ready:
+        ids = list(owners)
+        cur.execute("""SELECT i.id,i.original_id,i.status,i.number,i.total,i.net,i.due_on,
+            coalesce((SELECT sum(amount) FROM finance_payments WHERE invoice_id=i.id),0) paid
+            FROM finance_invoices i WHERE (i.id=ANY(%s) OR i.original_id=ANY(%s))
+            AND i.issuer->>'accise_private'='true' ORDER BY i.id""", (ids, ids))
+        for r in cur.fetchall():
+            invoices[owners[r['original_id'] or r['id']]].append(dict(r))
+    return {k:dict(usd=costs.get(k,ZERO),ready=ready,invoices=invoices[k]) for k in keys}
+
+
+def totals(account, studies, events):
     state = dict(requested=ZERO, received=ZERO, refunds={}, plans={}, letters={}, invoices=[],
                  billed=ZERO, paid=ZERO, outstanding=ZERO, reserved=ZERO, contract={}, follow={})
     ids = []
@@ -71,17 +92,8 @@ def totals(cur, case_id, studies, events):
     for p in state['plans'].values():
         for key in [(p['annee'], p['site']), (p['annee'], 'Total annuel')]:
             state['savings'][key] = state['savings'].get(key, ZERO) + D(p['gain'])
-    cur.execute("""SELECT coalesce(sum(CASE WHEN statut='termine' THEN coalesce(cout,maximum) ELSE maximum END),0)
-                   FROM accise_couts_api WHERE dossier_id=%s AND statut<>'refuse'""", (case_id,))
-    state['usd'] = cur.fetchone()[0]
-    cur.execute("SELECT to_regclass('finance_invoices')")
-    state['ready'] = bool(cur.fetchone()[0])
+    state.update(account)
     if ids and state['ready']:
-        cur.execute("""SELECT i.id,i.status,i.number,i.total,i.net,i.due_on,
-            coalesce((SELECT sum(amount) FROM finance_payments WHERE invoice_id=i.id),0) paid
-            FROM finance_invoices i WHERE (i.id=ANY(%s) OR i.original_id=ANY(%s))
-            AND i.issuer->>'accise_private'='true' ORDER BY i.id""", (ids, ids))
-        state['invoices'] = [dict(r) for r in cur.fetchall()]
         if not set(ids).issubset({i['id'] for i in state['invoices']}):
             raise ValueError('Rapprochement des factures nécessaire.')
         for i in state['invoices']:
@@ -218,9 +230,25 @@ def dashboard(cur, rows, args):
     field = args.get('indicateur') or 'received'
     choose(field, METRICS)
     low = amount(args['minimum']) if args.get('minimum') else None
+    keys = [r['id'] for r in rows]
+    events, studies = defaultdict(list), defaultdict(list)
+    cur.execute("""SELECT dossier_id,nature,details FROM accise_operations
+                   WHERE dossier_id=ANY(%s) AND nature<>'courrier' ORDER BY id""",(keys,))
+    for event in cur.fetchall():
+        events[event['dossier_id']].append(event)
+    balances = accounts(cur,keys,events)
+    cur.execute("""SELECT DISTINCT ON (t.dossier_id,t.exercice_id)
+                   t.dossier_id,t.empreinte,t.resultat,e.fin
+                   FROM accise_etudes t JOIN accise_exercices e
+                   ON e.id=t.exercice_id AND e.dossier_id=t.dossier_id
+                   WHERE t.dossier_id=ANY(%s) AND NOT t.simulation
+                   ORDER BY t.dossier_id,t.exercice_id,t.id DESC""",(keys,))
+    for study in cur.fetchall():
+        studies[study['dossier_id']].append(dict(study))
+    stamps = tax.fingerprints(cur,list(studies)) if studies else {}
     for row in rows:
         key = row['id']
-        state = totals(cur, key, forms.studies(cur,key), history(cur,key))
+        state = totals(balances[key],forms.assess(studies[key],stamps.get(key)),events[key])
         due = [p['revue'] for p in state['plans'].values()] + [state['follow'].get('relance')]
         row['next_date'] = min((day(d) for d in due if d), default=None)
         row['stage'] = state['follow'].get('etape', STATUSES[row['statut']])
@@ -250,7 +278,8 @@ def register_operations(bp, crm, transactional):
         case = db.get_case(cur, case_id, f)
         data = snapshot(cur, case)
         events = history(cur, case_id)
-        state = totals(cur, case_id, data['studies'], events)
+        account = accounts(cur,[case_id],{case_id:events})[case_id]
+        state = totals(account,data['studies'],events)
         data.update(events=events, state=state)
         version = hashlib.sha256(str((data['version'], [e['id'] for e in events],
                                      state['invoices'], state['usd'])).encode()).hexdigest()

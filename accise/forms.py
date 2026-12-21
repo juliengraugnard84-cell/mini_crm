@@ -53,7 +53,10 @@ def studies(cur,case_id):
         JOIN accise_exercices e ON e.id=t.exercice_id AND e.dossier_id=t.dossier_id
         WHERE t.dossier_id=%s AND NOT t.simulation ORDER BY t.exercice_id,t.id DESC""",(case_id,))
     items=[dict(s) for s in cur.fetchall()]
-    stamp=tax.fingerprint(cur,case_id)
+    return assess(items,tax.fingerprint(cur,case_id))
+
+
+def assess(items,stamp):
     for s in items:
         s['usable']=(s['empreinte']==stamp and s['resultat']['statut']==tax.f.YES and
             s['resultat']['potentiel'] is not None and bool(s['resultat']['lignes']) and

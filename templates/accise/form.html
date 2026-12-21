@@ -8,12 +8,14 @@
 {% if not case_id %}
 <section class="acc-box">
   <h2>Rechercher un client du CRM</h2>
-  <form method="get" class="acc-actions">
-    <label>Nom, SIREN ou SIRET<input name="q" required value="{{ request.args.get('q','') }}"></label>
+  <form method="post" class="acc-actions">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="action" value="recherche">
+    <label>Nom, SIREN ou SIRET<input name="q" required value="{{ request.values.get('q','') }}"></label>
     <button class="btn btn-outline-primary">Rechercher</button>
     <a href="#entreprise">Saisir une nouvelle entreprise</a>
   </form>
-  {% if matches is defined and request.args.get('q') %}
+  {% if matches is defined and request.values.get('q') %}
     {% for c in matches %}<p><a href="{{ url_for('accise.form',client=c.id,_anchor='entreprise') }}">{{ c.name }} · CRM n° {{ c.id }} · {{ fr(c.siret) }}</a></p>
     {% else %}<p>Aucun client trouvé. Vous pouvez saisir son entreprise ci-dessous.</p>{% endfor %}
   {% endif %}

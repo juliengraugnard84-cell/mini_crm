@@ -1,10 +1,12 @@
 {% extends 'accise/layout.html' %}
 {% block workspace %}
-{% set f=request.args %}
+{% set f=request.form if request.method=='POST' else request.args %}
 <p>OpenAI ce mois · {{ ai_cost.appels }} appel(s) · {{ fr(ai_cost.utilise) }} USD estimés · {{ fr(ai_cost.retenu) }} USD réservés · <a href="{{ url_for('accise.ai_settings') }}">Voir les coûts</a></p>
 {% if fiscal_alerts %}<section class="acc-box"><h2>Échéances fiscales à contrôler · tous dossiers ouverts</h2>
 {% for a in fiscal_alerts %}<p><a href="{{ url_for('accise.tax',case_id=a.dossier_id,exercice=a.exercice_id) }}">{{ a.entreprise }}</a> · {{ fr(a.echeance) }} · {{ a.alerte }}</p>{% endfor %}</section>{% endif %}
-<form class="acc-box acc-grid" method="get">
+<form class="acc-box acc-grid" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" name="action" value="recherche">
   <label>Étape de suivi<select name="etape"><option value="">Toutes</option>{% for s in stages %}<option {{ 'selected' if s==f.etape }}>{{ s }}</option>{% endfor %}</select></label>
   <label>Montant à filtrer<select name="indicateur">{% for k,v in metrics.items() %}<option value="{{ k }}" {{ 'selected' if f.get('indicateur','received')==k }}>{{ v }}</option>{% endfor %}</select></label>
   <label>Minimum en euros<input name="minimum" value="{{ f.get('minimum','') }}"></label>

@@ -43,12 +43,17 @@ def save_rule(cur, actor, form):
 
 
 def fingerprint(cur, case_id):
-    cur.execute("""SELECT d.revision,(SELECT coalesce(max(id),0) FROM accise_regles),
+    return fingerprints(cur,[case_id])[case_id]
+
+
+def fingerprints(cur, ids):
+    cur.execute("""SELECT d.id,d.revision,(SELECT coalesce(max(id),0) FROM accise_regles),
         (SELECT coalesce(max(id),0) FROM accise_controles WHERE dossier_id=d.id),
         (SELECT jsonb_agg(jsonb_build_array(p.id,p.revision,p.etat,j.statut) ORDER BY p.id)
           FROM accise_documents p JOIN accise_jobs j ON j.document_id=p.id WHERE p.dossier_id=d.id)
-        FROM accise_dossiers d WHERE d.id=%s""",(case_id,))
-    return hashlib.sha256(json.dumps([f.ENGINE,*cur.fetchone()]).encode()).hexdigest()
+        FROM accise_dossiers d WHERE d.id=ANY(%s)""",(ids,))
+    return {row[0]:hashlib.sha256(json.dumps([f.ENGINE,*row[1:]]).encode()).hexdigest()
+            for row in cur.fetchall()}
 
 
 def evidence(cur,case,year,meters,years):
@@ -159,9 +164,11 @@ def alerts(cur,today):
         JOIN accise_dossiers d ON d.id=t.dossier_id WHERE d.statut<>'clos'
         AND t.echeance<=%s::date+90 ORDER BY t.echeance""",(today,))
     result = []
-    for r in cur.fetchall():
+    rows = cur.fetchall()
+    stamps = fingerprints(cur,list({r['dossier_id'] for r in rows})) if rows else {}
+    for r in rows:
         label = urgency(r['echeance'],today)
-        if r['empreinte']!=fingerprint(cur,r['dossier_id']):
+        if r['empreinte']!=stamps[r['dossier_id']]:
             label='Étude à reprendre · ancienne échéance'
         result.append(dict(r,alerte=label))
     return result

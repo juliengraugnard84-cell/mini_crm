@@ -5,7 +5,7 @@ from datetime import date
 from decimal import Decimal
 from functools import wraps
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for, send_file
+from flask import Blueprint, abort, flash, g, redirect, render_template, request, session, url_for, send_file
 from psycopg2.extras import Json
 
 from finance_core import money, positive, schedule, period, summarize, invoice_state, CATEGORIES, ADJUSTMENTS, monthly_overview
@@ -154,6 +154,7 @@ def register_finance(crm):
         if session['user']['role'] != 'admin' and row['user_id'] != session['user']['id']:
             abort(403)
         if table == 'finance_invoices' and row['issuer'].get('accise_private'):
+            g.accise_invoice = True
             if session['user']['role'] != 'admin' or not crm.app.config.get('ACCISE_ENABLED'):
                 abort(403)
         return dict(row)

@@ -59,10 +59,16 @@ def register_accise(crm):
             if not all(cur.fetchone()):
                 return 'Synergy Accise nécessite la migration administrateur.', 503
 
-    @bp.after_request
+    @crm.app.after_request
     def confidential(response):
+        if request.blueprint != 'accise' and not getattr(g,'accise_invoice',False):
+            return response
         response.headers['Cache-Control'] = 'private, no-store'
         response.headers['Referrer-Policy'] = 'no-referrer'
+        response.headers['X-Content-Type-Options'] = 'nosniff'
+        response.headers['Content-Security-Policy'] = (
+            "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+            "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
         return response
 
     @bp.context_processor
@@ -79,7 +85,7 @@ def register_accise(crm):
                     result = view(cur, *args, **kwargs)
                 if request.method == 'POST':
                     conn.commit()
-                    if not isinstance(result, tuple) and request.form.get('action')!='hypothese':
+                    if not isinstance(result, tuple) and request.form.get('action') not in ('hypothese','recherche'):
                         flash('Dossier enregistré.', 'success')
                 return result
             except (ValueError, UniqueViolation) as exc:
@@ -96,10 +102,10 @@ def register_accise(crm):
                 raise
         return run
 
-    @bp.get('/')
+    @bp.route('/', methods=['GET','POST'])
     @transactional
     def home(cur):
-        args = request.args
+        args = request.form if request.method=='POST' else request.args
         conditions, params = ['TRUE'], []
         for field, column in [('q','d.entreprise'), ('secteur','d.secteur')]:
             term = text(args.get(field))
@@ -147,7 +153,8 @@ def register_accise(crm):
     @bp.route('/<int:case_id>/modifier', methods=['GET','POST'])
     @transactional
     def form(cur, case_id=None):
-        if request.method == 'POST':
+        query = request.form if request.method=='POST' else request.args
+        if request.method == 'POST' and (case_id or query.get('action')!='recherche'):
             data = case_values(request.form)
             if not case_id and not data['siren'] and request.form.get('siret'):
                 data['siren'] = identifier(request.form['siret'],14)[:9]
@@ -164,8 +171,8 @@ def register_accise(crm):
             values.update(client_id=client['id'],entreprise=client['name'],siege=client['address'],
                           representant=client['gerant_nom'],telephone=client['phone'],email=client['email'],
                           siret=digits if len(digits)==14 else '',siren=digits[:9] if len(digits) in (9,14) else '')
-        elif request.args.get('q'):
-            term = text(request.args['q'])
+        elif query.get('q'):
+            term = text(query['q'])
             cur.execute("""SELECT id,name,siret FROM crm_clients WHERE name ILIKE %s OR
                        regexp_replace(siret,'[^0-9]','','g') LIKE %s ORDER BY name,id LIMIT 30""",
                         ('%'+term+'%', ''.join(term.split())+'%'))
