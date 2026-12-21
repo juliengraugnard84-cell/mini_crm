@@ -129,5 +129,13 @@ class Workflow(AcciseDatabase):
         with ZipFile(BytesIO(z.data)) as archive:
             self.assertEqual(len(archive.namelist()),2)
         self.assertEqual(self.get('1/cerfa/2/1').mimetype,'application/pdf')
+        import re
+        token = re.search('name="version" value="(.*?)"',self.get('1/suivi').text)[1]
+        package = self.post('1/suivi',action='export',format='zip',cerfa='on',valider='oui',version=token)
+        with ZipFile(BytesIO(package.data)) as archive:
+            self.assertTrue(any('/03_Formulaires_CERFA/Formulaire-' in n for n in archive.namelist()))
+            self.assertTrue(any('/10_Instructions_teledeclaration/Formulaire-' in n for n in archive.namelist()))
         self.assertEqual(self.post('modeles',**dict(approval,decision='suspendre',revue=1)).status_code,302)
+        package = self.post('1/suivi',action='export',format='zip',cerfa='on',valider='oui',version=token)
+        self.assertEqual(package.status_code,302)
         self.assertEqual(self.get('1/cerfa/2/1').status_code,409)

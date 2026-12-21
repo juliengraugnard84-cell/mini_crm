@@ -1,5 +1,13 @@
 # Architecture de Synergy Accise
 
+## Suivi et rapports · phase 7
+
+La vue de suivi relit le périmètre, les contrôles et les dernières études hors simulation. L’empreinte de soumission inclut la date, les sources, les versions du suivi, les factures et les coûts. Un changement impose de recharger avant validation. Les actions de suivi ne modifient pas la révision des sources fiscales.
+
+Les rapports sont générés en mémoire à la demande. Les montants potentiels reprennent uniquement les études exploitables au sens du contrôle CERFA. Une estimation de tarif futur dépend des hypothèses saisies pour un point et une année. Aucun moteur de décision supplémentaire.
+
+Le module Finance porte le brouillon, la numérotation, les avoirs et les paiements. Les lignes d’honoraires n’ont aucun lien avec les commissions. Aucun report automatique dans les revenus commerciaux. Les indicateurs Accise restent séparés.
+
 ## Assistance facultative · phase 6
 
 assistant.py construit les réponses locales avec les mêmes contrôles et rapprochements que la phase 3 et les études hors simulation de phase 4. Les questions restent locales. La reconnaissance des thèmes repose sur des mots clés, avec reprise limitée du thème précédent. Les montants, conditions et dates viennent des études en cours de validité.

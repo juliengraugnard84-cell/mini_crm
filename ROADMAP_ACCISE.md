@@ -54,10 +54,11 @@
 
 ## 7. Exploitation
 
-- [ ] Rapports client et interne, exports Excel, courriers, mandat, dossier ZIP et index.
-- [ ] Suivi de transmission, remboursements partiels, relances et optimisation future.
-- [ ] Honoraires contractuels sans taux par défaut, facturation, paiements et rentabilité.
-- [ ] Indicateurs financiers et filtres de montants sur sources validées.
+- [x] Rapports client et interne, exports Excel, courriers, mandat, dossier ZIP et index.
+- [x] Suivi de transmission, remboursements partiels, relances et optimisation future.
+- [x] Honoraires contractuels sans taux par défaut, facturation, paiements et rentabilité.
+- [x] Indicateurs financiers et filtres de montants sur sources validées.
+- [ ] Recette métier des courriers, du profil émetteur et des conditions contractuelles avant usage réel.
 
 ## 8. Recette et déploiement
 

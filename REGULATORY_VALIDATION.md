@@ -1,5 +1,12 @@
 # Validation réglementaire · registre initial
 
+## Phase 7 · vérifications avant usage réel
+
+- Vérifier le périmètre de chaque étude et les pièces de la sélection, la justification de VA, les dates de prescription et le caractère actuel des formulaires. Une étude périmée est exclue des remboursements estimés.
+- Faire relire les courriers, le mandat et l’attestation d’activité. Ces textes modifiables sont des projets, sans signature, procédure ou valeur officielle présumée. Les modèles réglementés suivent la validation de phase 5.
+- Documenter pour chaque site le volume de référence, les tarifs et les dates d’effet. Contrôler l’accusé de réception du fournisseur, la première facture et la révision annuelle.
+- Rapprocher remboursements, justificatifs, convention signée, TVA, émetteur, mentions, avoirs et paiements avant usage comptable. Validation indépendante en attente. Aucun taux ni formulaire activé par cette phase.
+
 Aucune règle fiscale, aucun taux, millésime de formulaire ou résultat d’éligibilité n’est validé ni activé. La validation du plan d’intégration est technique. Les dates enregistrées en phase 1 sont des rappels saisis par l’administrateur.
 
 | Sujet | Vérifications à réaliser | État |

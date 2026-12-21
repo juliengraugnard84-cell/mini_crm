@@ -1,5 +1,14 @@
 # Synergy Accise · guide de prise en main
 
+## Suivi, rapports et honoraires
+
+1. Ouvrir un dossier puis « Suivi, rapports et honoraires ». Le statut général reste sur la fiche. L’étape de suivi décrit le dernier échange consigné. Renseigner une date de relance ou de revue pour retrouver le dossier avec le filtre « Relances ou revues à faire ». Les rappels restent dans le tableau de bord.
+2. Noter le total demandé, la référence et la date du dépôt. Pour « Dossier transmis », sélectionner le justificatif ou confirmer personnellement le dépôt. Consigner chaque remboursement avec une référence distincte. Pour rectifier un versement, reprendre sa référence et cocher la correction. Saisir zéro pour neutraliser un versement erroné.
+3. Pour chaque compteur, renseigner l’année, les MWh, les deux tarifs en €/MWh, la source des hypothèses et la date de revue. Les projections ne valent pas accord du fournisseur.
+4. Adapter les textes de courrier au dossier. Remplacer les crochets. Vérifier les pièces et les modèles CERFA avant de valider le téléchargement. Le PDF client exclut les notes internes. L’index du ZIP aide à séparer les éléments à transmettre de ceux à conserver. Les signatures et envois restent manuels.
+5. Pour les honoraires, saisir les conditions signées, les montants acquis et la TVA applicable. Vérifier le profil émetteur dans Finance. Le pourcentage porte sur les sommes obtenues ou les économies réalisées documentées. Le forfait doit être confirmé acquis. Les frais API en USD nécessitent un taux de conversion pour calculer la marge.
+6. Préparer le brouillon puis ouvrir la facture depuis le suivi pour l’émettre, saisir un règlement ou créer un avoir. La marge estimée correspond aux honoraires acquis HT diminués des coûts déclarés et des coûts API convertis. Les encaissements et leur solde sont TTC. Un solde négatif nécessite un rapprochement.
+
 ## Assistant du dossier
 
 1. Depuis le dossier, choisir « Assistant du dossier ». Les questions proposées et la saisie libre fonctionnent localement, même hors connexion. Demander les factures manquantes, une explication de la VA, une échéance, une synthèse ou un projet de courrier. La lecture repose sur les thèmes reconnus et les contrôles du CRM. Reposer la question si les sources ont changé.
@@ -68,4 +77,4 @@ Les graphiques comptent les ouvertures de dossiers par mois et année. Les pièc
 4. Indiquer un motif. Garder un brouillon en cas de doute. Après comparaison avec l’original, cocher la confirmation et valider. Une correction crée une nouvelle version. Un brouillon ou une ligne écartée suspend la version précédente. Après reclassement, vérifier à nouveau les données.
 5. Examiner les périodes à compléter et filtrer les cumuls par site ou compteur. Les relevés ne remplacent pas une facture. Les pièces en chevauchement ou en doublon possible sont suspendues. Les avoirs et régularisations sont isolés pour rapprochement manuel. Les périodes ventilées sans détail sont estimées. Les montants comptables restent séparés par source.
 
-Les données locales ne sont pas synchronisées avec Render. Les conclusions fiscales, formulaires et facturation restent hors périmètre.
+Les données fiscales locales ne sont pas synchronisées avec Render. Les fonctions de facturation nécessitent une installation séparée de Finance et un profil émetteur complet.

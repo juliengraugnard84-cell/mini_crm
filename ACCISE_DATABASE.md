@@ -1,5 +1,11 @@
 # Base de données de Synergy Accise
 
+## Suivi · phase 7
+
+La migration additive accise_operations.sql crée accise_operations avec un index par dossier et identifiant. Chaque saisie ajoute une ligne datée, auteur, nature, motif et détails JSONB. Les valeurs décimales sont conservées sous forme de chaînes puis relues avec Decimal. Les références de versement sont propres au dossier. Une correction explicite remplace le montant dans le cumul et conserve l’écriture précédente.
+
+Les dernières versions du contrat, des courriers par type et des projections par compteur et année sont utilisées. Les événements facture conservent l’identifiant du brouillon Finance et la révision du dossier. Les exports laissent une empreinte SHA-256 et un manifeste dans accise_historique. Les archives ne sont pas conservées en base.
+
 ## Assistant · phase 6
 
 La migration additive accise_ai.sql ajoute trois tables. Aucune ligne de configuration ne signifie que l’API est inactive.

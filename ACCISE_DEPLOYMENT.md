@@ -1,5 +1,11 @@
 # Installation et retour arrière
 
+## Passage à la phase 7
+
+Après recette isolée, exécuter `venv\Scripts\python.exe migrate_accise.py --local`. La sauvegarde et le contrôle de lisibilité précèdent la migration. Vérifier les vingt tables Accise et la disponibilité du module Finance. Redémarrer le serveur local. ReportLab et openpyxl sont déjà des dépendances du CRM.
+
+En cas d’incident, suspendre les accès via ACCISE_ENABLED et conserver les écritures. Avant tout retour à une version antérieure, bloquer également l’accès aux factures privées. Ces versions ignorent le contrôle accise_private. Aucune suppression ni restauration automatique.
+
 ## Passage à la phase 6
 
 Après recette isolée, lancer `venv\Scripts\python.exe migrate_accise.py --local`. Vérifier la sauvegarde, les dix-neuf tables, l’absence d’activation et le registre de coûts vide à la première installation. Relancer le CRM local. La bibliothèque requests est déjà une dépendance du CRM. L’assistant local fonctionne sans configuration.

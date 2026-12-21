@@ -1,5 +1,13 @@
 # Sécurité de Synergy Accise
 
+## Exports et honoraires · phase 7
+
+La route de suivi et les exports POST passent par le contrôle administrateur en base et le jeton CSRF. Les téléchargements exigent un visa explicite. Les noms d’archive sont générés côté serveur. Les originaux sélectionnés sont vérifiés par dossier, état et empreinte. Plafond de contenu du ZIP de 64 Mio. Les textes Excel sont des cellules de texte, jamais des formules.
+
+Les factures identifiées par accise_private et leurs avoirs sont exclus de la liste commerciale. L’accès direct exige le module actif et le rôle admin en base. Les coordonnées de facturation et montants sont repris dans le circuit Finance et son audit admin. Ne saisir aucune donnée fiscale dans le libellé public ou les références de règlement. Aucun ajout aux synchronisations commerciales.
+
+Les exports ne sont pas chiffrés. Conserver les fichiers dans un emplacement protégé. Ne jamais adresser le classeur interne ou le ZIP complet à un tiers.
+
 ## Assistant · phase 6
 
 Les paramètres, questions et lectures passent par la vérification administrateur en base et les protections CSRF existantes. La clé OPENAI_API_KEY n’est ni enregistrée dans le CRM ni rendue au navigateur. Les entrées, extraits, messages du fournisseur et réponses ne doivent jamais être copiés dans les journaux applicatifs ou les outils commerciaux. Les échanges et indices conservés en base restent des données confidentielles. Inclure ces données et leurs sauvegardes dans la politique de conservation et d’accès.

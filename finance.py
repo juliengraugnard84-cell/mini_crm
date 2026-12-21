@@ -128,6 +128,10 @@ def register_finance(crm):
                     abort(403)
                 conn = crm.get_db()
                 with conn.cursor() as cur:
+                    if user['role'] == 'admin':
+                        cur.execute("SELECT 1 FROM users WHERE id=%s AND role='admin'", (user['id'],))
+                        if not cur.fetchone():
+                            abort(403)
                     cur.execute("SELECT to_regclass('finance_settings') AS ready")
                     if not cur.fetchone()['ready']:
                         return render_template('finance_setup.html'), 503
@@ -149,6 +153,9 @@ def register_finance(crm):
             abort(404)
         if session['user']['role'] != 'admin' and row['user_id'] != session['user']['id']:
             abort(403)
+        if table == 'finance_invoices' and row['issuer'].get('accise_private'):
+            if session['user']['role'] != 'admin' or not crm.app.config.get('ACCISE_ENABLED'):
+                abort(403)
         return dict(row)
 
     @bp.route('/')
@@ -165,6 +172,7 @@ def register_finance(crm):
             where, params = ('', ()) if session['user']['role'] == 'admin' else ('WHERE i.user_id=%s', (session['user']['id'],))
             first,last=period(request.args)
             where += (' AND ' if where else 'WHERE ')+'i.issued_on BETWEEN %s AND %s'
+            where += " AND (i.issuer->>'accise_private') IS DISTINCT FROM 'true'"
             params=(*params,first,last)
             if session['user']['role']=='admin' and request.args.get('beneficiary'):
                 where+=' AND i.user_id=%s'
@@ -464,6 +472,9 @@ def register_finance(crm):
             inv = owned(cur,'finance_invoices',invoice_id)
             if inv['status']!='draft':
                 raise ValueError('Cette facture a déjà été émise ou annulée.')
+            if inv['issuer'].get('accise_private') and inv['kind']!='credit':
+                from accise.operations import verify_draft
+                verify_draft(cur,invoice_id)
             cur.execute('SELECT * FROM finance_profiles WHERE user_id=%s FOR UPDATE',(inv['user_id'],))
             profile = cur.fetchone()
             if inv['issued_on']>date.today() or (profile['last_issued'] and inv['issued_on']<profile['last_issued']):

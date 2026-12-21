@@ -1,5 +1,15 @@
 # Journal des changements
 
+## 21 décembre 2026 · Synergy Accise · phase 7 locale
+
+Depuis la fiche admin, « Suivi, rapports et honoraires » regroupe les rapports PDF client et technique, les états Excel, les courriers modifiables et le ZIP indexé. Ajout du suivi des échanges et dépôts, des relances, des remboursements partiels avec corrections, des projections par compteur et année et du suivi des honoraires. Le tableau de bord filtre les étapes, échéances de suivi et montants.
+
+- Nouveaux fichiers dans accise/ pour operations.py et reports.py, vue templates/accise/operations.html, migration accise_operations.sql et tests/test_accise_operations.py. Adaptations de accise/__init__.py, migrate_accise.py, finance.py, finance_exports.py, templates/accise/detail.html, templates/accise/home.html et tests/test_accise_cerfa.py. Mise à jour des cinq guides, du registre de validation et de la feuille de route.
+- Sauvegarde vérifiée mini-crm-local-20261221-085917-816210.zip avant migration. Vingt tables Accise et zéro opération de suivi après installation locale. Aucun changement de règle, formulaire, commission ou revenu existant.
+- 221 tests réussis, aucun ignoré. Recette sur données synthétiques en schémas isolés, refus des accès directs, contrôle des versions, des PDF, des cellules Excel et du ZIP, vérification des CERFA et de leur suspension. Contrôle visuel du PDF client fictif. Correction de la lecture des résultats sans liste d’alertes. Tests des brouillons, de l’émission, des règlements, des avoirs et du blocage après changement de base de calcul.
+- Les tables Finance étaient absentes du CRM local lors du contrôle. Le calcul des honoraires est indépendant de Finance. La migration Finance implique une reprise des commissions et nécessite une décision distincte. Aucune facture réelle émise.
+- Prochaine étape en phase 8 après accord, recette métier et réglementaire indépendante, contrôle de sécurité, charge et restauration. Aucun envoi, appel payant, déploiement ou fusion.
+
 ## 17 décembre 2026 · Synergy Accise · phase 6 locale
 
 Assistant de dossier, questions locales sur les contrôles et les études, projets de courriers, analyse facultative d’extraits et suivi des coûts. Aucune activation, requête réelle au fournisseur, dépense ou mise en production.

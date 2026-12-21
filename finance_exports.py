@@ -58,6 +58,8 @@ def invoice_pdf(invoice,lines,logo=None):
     notes=[f'Total HT : {invoice["net"]:.2f} €',f'TVA {invoice["vat_rate"]} % : {invoice["tax"]:.2f} €',
            f'Total TTC : {invoice["total"]:.2f} €',f'IBAN : {issuer.get("iban","")} · BIC : {issuer.get("bic","")}',
            issuer.get('vat_regime',''),issuer.get('legal_notes','')]
+    if issuer.get('accise_private'):
+        return pdf_document(title,subtitle,['Prestation','Montant HT'],[(r[0],r[-1]) for r in rows],notes,logo=logo)
     return pdf_document(title,subtitle,['Prestation / client','Signature','CA ALEO HT','Commission HT'],rows,notes,logo=logo)
 
 

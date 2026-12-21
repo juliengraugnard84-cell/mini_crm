@@ -1,0 +1,101 @@
+{% extends 'accise/layout.html' %}
+{% block workspace %}
+{% set c=state.contract %}
+{% set s=state.follow %}
+{% macro hidden(action) %}
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="version" value="{{ token }}">
+<input type="hidden" name="revision" value="{{ case.revision }}">
+<input type="hidden" name="action" value="{{ action }}">
+{% endmacro %}
+{% macro save(label) %}
+<label>Date de l’action<input type="date" name="date" value="{{ today }}" max="{{ today }}" required></label>
+<label>Justification ou note interne<textarea name="motif" maxlength="5000" required></textarea></label>
+<div class="acc-actions"><button class="btn btn-primary">{{ label }}</button></div>
+{% endmacro %}
+{% macro num(key,label,value='',required=true) %}
+<label>{{ label }}<input inputmode="decimal" name="{{ key }}" value="{{ value if value is not none else '' }}" {{ 'required' if required }}></label>
+{% endmacro %}
+<h2>{{ case.entreprise }}</h2>
+<div class="acc-actions"><a href="{{ url_for('accise.detail',case_id=case.id) }}">← Fiche et pièces</a>
+<a href="#export">Rapports et ZIP</a><a href="#suivi">Suivi</a><a href="#projection">Optimisation</a><a href="#contrat">Honoraires et factures</a>
+<a href="{{ url_for('accise.forms',case_id=case.id) }}">CERFA et attestations</a></div>
+<div class="acc-cards">{% for k,v in metrics.items() %}<div><span>{{ v }}</span><strong>{{ fr(state.get(k)) }} €</strong></div>{% endfor %}</div>
+<section class="acc-box" id="export"><h2>Rapports et dossier administratif</h2>
+<p>Seules les études exploitables alimentent les estimations de remboursement. Les fichiers internes contiennent des données confidentielles.</p>
+{% for x in studies %}<p>{{ fr(x.debut) }} – {{ fr(x.fin) }} · {{ x.resultat.statut if x.usable else 'À revoir avant toute estimation' }}</p>{% endfor %}
+<form method="post">{{ hidden('export') }}
+<label class="acc-check"><input type="checkbox" name="valider" value="oui" required>J’ai vérifié les données, le destinataire et la sélection. Je valide cet export.</label>
+<div class="acc-actions">{% for k,v in [('client','PDF client'),('interne','PDF technique interne'),('excel','Excel interne')] %}
+<button class="btn btn-outline-primary" name="format" value="{{ k }}">{{ v }}</button>{% endfor %}</div>
+{% if state.letters %}<div class="acc-actions"><select name="type">{% for key in state.letters %}<option>{{ key }}</option>{% endfor %}</select>
+<button class="btn btn-outline-primary" name="format" value="courrier">Courrier PDF</button></div>{% endif %}
+<details><summary>Composer le ZIP confidentiel</summary>
+<p>Le ZIP contient la synthèse, les états, l’index et, si disponibles, la justification de VA et les références. Sélectionnez seulement les pièces pertinentes. Ne transmettez jamais l’archive en bloc.</p>
+<label class="acc-check"><input type="checkbox" name="cerfa">Formulaires validés et à jour</label>
+<label class="acc-check"><input type="checkbox" name="interne">Rapport technique interne</label>
+{% for key in state.letters %}<label class="acc-check"><input type="checkbox" name="lettre" value="{{ key }}">{{ key }}</label>{% endfor %}
+{% for d in docs %}<label class="acc-check"><input type="checkbox" name="piece" value="{{ d.id }}">N° {{ d.id }} · {{ d.nom }} · {{ d.categorie }}</label>{% endfor %}
+<button class="btn btn-primary" name="format" value="zip">Générer le dossier fiscal complet</button></details>
+</form>
+<details id="courrier"><summary>Préparer ou modifier un courrier pour ce dossier</summary>
+<p>Complétez les passages entre crochets. Vérifiez le fondement et la portée avant validation. Aucun envoi ni signature automatique.</p>
+{% for key,body in letters.items() %}
+<details><summary>{{ key }}</summary><form method="post">{{ hidden('courrier') }}<input type="hidden" name="type" value="{{ key }}">
+<label>Texte du courrier<textarea name="corps" rows="6" required>{{ state.letters.get(key,body.replace('{entreprise}',case.entreprise).replace('{representant}',case.profil.get('representant') or '[représentant]')) }}</textarea></label>
+<div class="acc-grid">{{ save('Enregistrer le texte') }}</div></form></details>
+{% endfor %}</details></section>
+<section class="acc-box" id="suivi"><h2>Suivi administratif</h2>
+<p>{{ s.etape or statuses[case.statut] }} · Prochaine relance {{ fr(s.relance or none) }}</p>
+<form class="acc-grid" method="post">{{ hidden('suivi') }}
+<label>Étape de suivi<select name="etape">{% for st in stages %}<option {{ 'selected' if st==(s.etape or statuses[case.statut]) }}>{{ st }}</option>{% endfor %}</select></label>
+<label>Échange<select name="canal">{% for k in ['Interne','Client','Administration','Fournisseur'] %}<option>{{ k }}</option>{% endfor %}</select></label>
+<label>Référence de demande<input name="reference" value="{{ s.reference }}"></label>
+<label>Motif en cas de rejet<input name="rejet" value="{{ s.rejet or '' }}"></label>
+{{ num('demande','Total demandé à ce jour (€)',state.requested) }}
+<label>Prochaine relance<input type="date" name="relance" value="{{ s.relance or '' }}"></label>
+<label>Justificatif de dépôt<select name="preuve"><option value="">Aucun</option>{% for d in docs %}<option value="{{ d.id }}">{{ d.nom }}</option>{% endfor %}</select></label>
+<label class="acc-check"><input type="checkbox" name="atteste" value="oui">Je confirme le dépôt sans justificatif joint</label>
+{{ save('Enregistrer le suivi') }}</form>
+<details id="remboursement"><summary>Remboursements · {{ fr(state.received) }} € obtenus</summary>
+{% for k,v in state.refunds.items() %}<p>{{ k }} · {{ v.montant }} €</p>{% endfor %}
+<form class="acc-grid" method="post">{{ hidden('remboursement') }}
+<label>Référence unique du versement<input name="reference" required></label>
+{{ num('montant','Montant reçu (€)') }}
+<label class="acc-check"><input name="corriger" type="checkbox" value="oui">Corriger cette référence en conservant l’historique</label>
+{{ save('Enregistrer le versement') }}</form></details></section>
+<section id="projection" class="acc-box"><h2>Optimisation future</h2>
+<p>Hypothèses à vérifier annuellement, sans décision d’éligibilité. Une nouvelle saisie pour le même point et la même année remplace la prévision précédente dans les totaux.</p>
+{% for p in state.plans.values() %}<p>{{ p.annee }} · {{ p.reference }} · {{ p.mwh }} MWh × ({{ p.actuel }} − {{ p.reduit }}) €/MWh = {{ p.gain }} € · {{ p.etape }} · Revue le {{ p.revue }}</p>{% endfor %}
+{% for key,value in state.savings.items() %}<p><b>{{ key[0] }} · {{ key[1] }} · {{ fr(value) }} €</b></p>{% endfor %}
+{% if meters %}<details><summary>Ajouter ou réviser une prévision</summary><form class="acc-grid" method="post">{{ hidden('projection') }}
+<label>Point de livraison<select name="compteur">{% for m in meters %}<option value="{{ m.id }}">{{ m.site }} · {{ m.reference }} · {{ fr(m.mwh) }} MWh</option>{% endfor %}</select></label>
+<label>Année<input type="number" name="annee" value="{{ today.year }}" required></label>
+{{ num('mwh','Volume annuel de référence (MWh)') }}{{ num('actuel','Tarif actuel (€/MWh)') }}{{ num('reduit','Tarif réduit (€/MWh)') }}
+<label>Suivi fournisseur<select name="etape">{% for k in steps %}<option>{{ k }}</option>{% endfor %}</select></label>
+<label>Prochaine revue<input type="date" name="revue" required></label>{{ save('Enregistrer la prévision') }}
+</form></details>{% else %}Ajoutez un compteur sur la fiche pour estimer les économies.{% endif %}</section>
+<section class="acc-box" id="contrat"><h2>Honoraires et facturation</h2>
+<p>API · {{ fr(state.usd) }} USD, réservations incluses. {% if c %}{{ modes[c.mode] }} · {{ c.taux }} % · Coûts {{ c.couts }} €{% else %}Aucun contrat enregistré.{% endif %}</p>
+{% if c %}<div class="acc-cards">{% for k,v in [('vat','TVA'),('gross','Acquis TTC'),('reserved','Réservé HT'),('balance','À facturer HT'),('margin','Marge estimée HT')] %}<div><span>{{ v }}</span><strong>{{ fr(state.get(k)) }} €</strong></div>{% endfor %}</div>{% endif %}
+<details><summary>Définir les conditions du contrat</summary>
+<p>Le forfait saisi doit être acquis. Le pourcentage s’applique aux remboursements reçus ou aux économies réalisées et vérifiées. Renseignez uniquement les composantes du mode choisi et consignez la référence du contrat.</p>
+<form class="acc-grid" method="post">{{ hidden('contrat') }}
+<label>Mode<select required name="mode"><option value="">Choisir</option>{% for k,v in modes.items() %}<option value="{{ k }}" {{ 'selected' if c.mode==k }}>{{ v }}</option>{% endfor %}</select></label>
+{{ num('fixe','Forfait ou autre montant acquis HT (€)',c.fixe,false) }}{{ num('taux','Taux contractuel (%)',c.taux,false) }}
+<label class="acc-check"><input type="checkbox" name="acquis" value="oui">Je confirme que le montant fixe est acquis</label>
+{{ num('realise','Économies réalisées cumulées (€)',c.realise,false) }}{{ num('tva','TVA applicable (%)',c.tva) }}{{ num('couts','Autres coûts cumulés (€)',c.couts) }}
+{{ num('change','Euros par USD pour la marge',c.change,false) }}{{ save('Enregistrer le contrat') }}</form></details>
+{% for i in state.invoices %}<p><a href="{{ url_for('finance.invoice',invoice_id=i.id) }}">{{ i.number or 'N° interne '~i.id }}</a> · {{ {'draft':'Brouillon','issued':'Émise','cancelled':'Annulée'}[i.status] }} · {{ fr(i.total) }} € TTC · Échéance {{ fr(i.due_on) }} · Réglé {{ fr(i.paid) }} €</p>{% endfor %}
+{% if not state.ready %}<p>Facturation du CRM indisponible sur cette base.</p>
+{% elif state.get('balance',0)<0 %}<p class="acc-warn">Vérifiez les brouillons et les avoirs avant toute nouvelle émission.</p>
+{% elif state.get('balance',0)>0 %}<form method="post" class="acc-grid">{{ hidden('facture') }}
+<label>Libellé public<input name="libelle" required value="Honoraires de conseil"></label>
+<label>Échéance<input type="date" name="echeance" min="{{ today }}" required></label>
+<label class="acc-check"><input name="valider" value="oui" type="checkbox" required>Je confirme le solde de {{ fr(state.balance) }} € HT et le profil de facturation.</label>
+{{ save('Préparer le brouillon dans le CRM') }}</form>{% endif %}</section>
+<section class="acc-box"><h2>Historique du suivi</h2>
+{% for e in events|reverse %}<details><summary>{{ fr(e.jour) }} · {{ e.nature }} · {{ e.motif }}</summary>
+<p>Version {{ e.id }} · Admin {{ e.auteur }} · {{ e.instant }}</p>
+{% for k,v in e.details.items() %}{% if v is not none %}<span>{{ k }} · {{ v }} &nbsp; </span>{% endif %}{% endfor %}</details>{% else %}Aucune action enregistrée.{% endfor %}</section>
+{% endblock %}

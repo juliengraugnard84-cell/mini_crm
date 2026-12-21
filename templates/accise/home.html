@@ -5,6 +5,10 @@
 {% if fiscal_alerts %}<section class="acc-box"><h2>Échéances fiscales à contrôler · tous dossiers ouverts</h2>
 {% for a in fiscal_alerts %}<p><a href="{{ url_for('accise.tax',case_id=a.dossier_id,exercice=a.exercice_id) }}">{{ a.entreprise }}</a> · {{ fr(a.echeance) }} · {{ a.alerte }}</p>{% endfor %}</section>{% endif %}
 <form class="acc-box acc-grid" method="get">
+  <label>Étape de suivi<select name="etape"><option value="">Toutes</option>{% for s in stages %}<option {{ 'selected' if s==f.etape }}>{{ s }}</option>{% endfor %}</select></label>
+  <label>Montant à filtrer<select name="indicateur">{% for k,v in metrics.items() %}<option value="{{ k }}" {{ 'selected' if f.get('indicateur','received')==k }}>{{ v }}</option>{% endfor %}</select></label>
+  <label>Minimum en euros<input name="minimum" value="{{ f.get('minimum','') }}"></label>
+  <label class="acc-check"><input type="checkbox" name="relances" {{ 'checked' if f.relances }}>Relances ou revues à faire</label>
   <label>Entreprise, SIREN ou SIRET<input name="q" value="{{ f.get('q','') }}"></label>
   <label>Exercice couvrant l’année<input name="annee" type="number" min="1" max="9999" value="{{ f.get('annee','') }}"></label>
   <label>Statut<select name="statut"><option value="">Tous les statuts</option>{% for key,label in statuses.items() %}<option value="{{ key }}" {{ 'selected' if key==f.get('statut') }}>{{ label }}</option>{% endfor %}</select></label>
@@ -20,14 +24,15 @@
   <div><span>En analyse</span><strong>{{ counts.analyse }}</strong></div>
 </div>
 <section id="dossiers" class="acc-box">
+  <div class="acc-cards">{% for k,v in metrics.items() %}<div><span>{{ v }}</span><strong>{{ fr(indicators[k]) }} €</strong></div>{% endfor %}</div>
   <h2>Mes dossiers</h2>
-  <p>Les échéances sont saisies manuellement. Aucun délai fiscal ni droit à remboursement n’est calculé à ce stade.</p>
+  <p>Estimations limitées aux études exploitables et aux contrats renseignés. Les échéances manuelles restent à vérifier.</p>
   {% if rows %}
   <div class="acc-scroll"><table>
   <thead><tr><th>Entreprise</th><th>Statut</th><th>Sites</th><th>Compteurs</th><th>Exercices</th><th>Échéance</th></tr></thead>
   <tbody>{% for r in rows %}<tr>
     <td><a href="{{ url_for('accise.detail',case_id=r.id) }}"><b>{{ r.entreprise }}</b></a><small>N° {{ r.id }} · {{ fr(r.siren) }} · {{ fr(r.ouverture) }}</small></td>
-    <td>{{ statuses[r.statut] }}</td><td>{{ r.sites }}</td><td>{{ r.compteurs }}</td><td>{{ r.exercices }}</td>
+    <td>{{ statuses[r.statut] }}<small><a href="{{ url_for('accise.operations',case_id=r.id) }}">{{ r.stage }}</a></small>{% if r.next_date %}<small class="{{ 'acc-warn' if r.next_date<=today }}">Suivi le {{ fr(r.next_date) }}</small>{% endif %}</td><td>{{ r.sites }}</td><td>{{ r.compteurs }}</td><td>{{ r.exercices }}</td>
     <td>{{ fr(r.limite) }}{% if r.alerte %}<small class="acc-warn">{{ r.alerte }}</small>{% endif %}</td>
   </tr>{% endfor %}</tbody></table></div>
   {% else %}<p>{{ 'Aucun résultat pour cette sélection.' if f else 'Commencez par rechercher un client ou créer une entreprise fiscale.' }}</p>
