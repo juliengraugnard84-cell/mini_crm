@@ -1,5 +1,11 @@
 # Installation et retour arrière
 
+## Phase 8 · décision suspendue
+
+Aucune migration supplémentaire. Pour reproduire la recette, utiliser la base locale de test en boucle locale et les dépendances de développement. Exécuter `python -m unittest discover -s tests` puis `node --test tests/test_cotation_form.js tests/test_revenue_preview.js`. Vérifier qu’aucun test PostgreSQL ou CERFA n’est ignoré. La recette de restauration utilise les utilitaires PostgreSQL locaux.
+
+Avant déploiement, obtenir les visas du [procès-verbal](ACCISE_RECETTE.md) et une autorisation explicite. Sauvegarder la base et les pièces de façon cohérente, tester leur restauration sur une cible isolée autorisée, vérifier les empreintes des originaux et mesurer les délais. En cas d’incident suspendre Accise, bloquer les accès Finance concernés, conserver les écritures et revenir à une version compatible avec les contrôles de confidentialité. Ne jamais écraser une base active pour tester une restauration.
+
 ## Passage à la phase 7
 
 Après recette isolée, exécuter `venv\Scripts\python.exe migrate_accise.py --local`. La sauvegarde et le contrôle de lisibilité précèdent la migration. Vérifier les vingt tables Accise et la disponibilité du module Finance. Redémarrer le serveur local. ReportLab et openpyxl sont déjà des dépendances du CRM.

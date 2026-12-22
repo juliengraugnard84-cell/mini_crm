@@ -1,5 +1,11 @@
 # Sécurité de Synergy Accise
 
+## Phase 8 · contrôle local
+
+Les 33 couples route et méthode GET ou POST du module ont été testés avec un commercial et une session admin contredite par le rôle en base. Les routes POST sont aussi testées sans jeton CSRF. Les vues Accise et les factures privées excluent la messagerie, les scripts de doublons et les dépendances CDN. La politique de sécurité limite les ressources à l’origine du CRM, avec une exception pour les styles intégrés et les images de données. Elle interdit les cadres parents et les formulaires vers un autre domaine.
+
+Les formulaires de recherche envoient les noms, identifiants et filtres en POST. Les anciennes URL GET restent compatibles. Avant déploiement, masquer les paramètres des URL, notamment les jetons temporaires, et exclure les corps de requête des journaux du proxy et des outils de supervision. Vérifier en environnement autorisé la révocation des sessions, les cookies, TLS, les sauvegardes et les droits sur les pièces.
+
 ## Exports et honoraires · phase 7
 
 La route de suivi et les exports POST passent par le contrôle administrateur en base et le jeton CSRF. Les téléchargements exigent un visa explicite. Les noms d’archive sont générés côté serveur. Les originaux sélectionnés sont vérifiés par dossier, état et empreinte. Plafond de contenu du ZIP de 64 Mio. Les textes Excel sont des cellules de texte, jamais des formules.

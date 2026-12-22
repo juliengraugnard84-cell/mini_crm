@@ -1,5 +1,15 @@
 # Journal des changements
 
+## 22 décembre 2026 · Synergy Accise · phase 8 locale
+
+La [recette technique](ACCISE_RECETTE.md) documente 226 tests Python et 8 JavaScript réussis, les mesures locales, le contrôle des droits et la restauration du schéma de test. Aucune migration supplémentaire. Les tests de non-régression incluent les échecs simulés de stockage et de base.
+
+- Ajout de tests/test_accise_acceptance.py et extension de tests/test_accise_operations.py. Le commit 82b51b4 regroupe les corrections et tests de cette phase.
+- Dans accise/operations.py, accise/forms.py et accise/tax.py, regroupement des requêtes qui se répétaient par dossier et partage des contrôles de validité.
+- Dans accise/__init__.py, finance.py, templates/base.html, templates/accise/form.html et templates/accise/home.html, réduction des données dans les URL, retrait des dépendances distantes des pages privées et renforcement des en-têtes. Bandeau tablette réduit dans static/accise.css.
+- Création de ACCISE_RECETTE.md et mise à jour des cinq guides, du registre réglementaire, de la feuille de route et du journal. Les règles existantes dans AGENTS.md sont conservées.
+- Restent à obtenir les validations humaines, la décision Finance, la revue RGPD et les contrôles de capacité et de restauration de la cible. Aucun déploiement.
+
 ## 21 décembre 2026 · Synergy Accise · phase 7 locale
 
 Depuis la fiche admin, « Suivi, rapports et honoraires » regroupe les rapports PDF client et technique, les états Excel, les courriers modifiables et le ZIP indexé. Ajout du suivi des échanges et dépôts, des relances, des remboursements partiels avec corrections, des projections par compteur et année et du suivi des honoraires. Le tableau de bord filtre les étapes, échéances de suivi et montants.

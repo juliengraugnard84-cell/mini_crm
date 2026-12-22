@@ -1,5 +1,9 @@
 # Architecture de Synergy Accise
 
+## Phase 8 · tableau de bord
+
+Le calcul des indicateurs regroupe les lectures par sélection. Les opérations excluent les corps de courriers. Les coûts, les dernières études hors simulation et les factures privées sont rapprochés par dossier. Les empreintes restent calculées sur les mêmes valeurs, dans le même ordre. Le contrôle de validité est partagé avec la préparation des formulaires. La fiche conserve la lecture détaillée.
+
 ## Suivi et rapports · phase 7
 
 La vue de suivi relit le périmètre, les contrôles et les dernières études hors simulation. L’empreinte de soumission inclut la date, les sources, les versions du suivi, les factures et les coûts. Un changement impose de recharger avant validation. Les actions de suivi ne modifient pas la révision des sources fiscales.

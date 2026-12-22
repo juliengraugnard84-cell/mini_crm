@@ -1,5 +1,9 @@
 # Base de données de Synergy Accise
 
+## Phase 8 · contrôle de restauration
+
+Aucune nouvelle migration. Le test de restauration crée une archive PostgreSQL en mémoire du seul schéma synthétique. Il renomme temporairement ce schéma, restaure les données dans la transaction et vérifie les vingt tables, le lien client et la consommation décimale. Après annulation de la transaction il réapplique les migrations sur le schéma synthétique initial et rouvre la fiche. Cette opération ne couvre pas les originaux hors base.
+
 ## Suivi · phase 7
 
 La migration additive accise_operations.sql crée accise_operations avec un index par dossier et identifiant. Chaque saisie ajoute une ligne datée, auteur, nature, motif et détails JSONB. Les valeurs décimales sont conservées sous forme de chaînes puis relues avec Decimal. Les références de versement sont propres au dossier. Une correction explicite remplace le montant dans le cumul et conserve l’écriture précédente.

@@ -1,5 +1,9 @@
 # Synergy Accise · guide de prise en main
 
+## Vérification avant usage
+
+Ouvrir « CSPE / Accise électricité » avec le compte administrateur. Sur tablette, déplier « Menu de navigation ». Vérifier le client et le SIREN, puis suivre le [parcours de recette](ACCISE_RECETTE.md). Un tiret indique une valeur indisponible. Une estimation de zéro correspond à un résultat chiffré. En cas d’écart, consigner le point de contrôle et demander une revue avant toute transmission.
+
 ## Suivi, rapports et honoraires
 
 1. Ouvrir un dossier puis « Suivi, rapports et honoraires ». Le statut général reste sur la fiche. L’étape de suivi décrit le dernier échange consigné. Renseigner une date de relance ou de revue pour retrouver le dossier avec le filtre « Relances ou revues à faire ». Les rappels restent dans le tableau de bord.

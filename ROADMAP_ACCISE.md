@@ -62,6 +62,10 @@
 
 ## 8. Recette et déploiement
 
-- [ ] Validation fiscale indépendante, dossiers de recette autorisés, revue RGPD et audit sécurité.
-- [ ] Tests de charge, sauvegarde et restauration, validation du retour arrière.
+- [x] Recette locale sur données fictives, non-régression CRM, accès directs et sécurité des pages.
+- [x] Mesure sur 500 dossiers, restauration PostgreSQL isolée, retour arrière transactionnel et réapplication des migrations.
+- [x] Vérification documentaire des quatre références CERFA et contrôle visuel local à 820 et 1 440 px.
+- [ ] Recette utilisateur autorisée et validation fiscale indépendante selon [le procès-verbal](ACCISE_RECETTE.md).
+- [ ] Revue RGPD, audit de l’environnement cible, concurrence, charge OCR et restauration conjointe des pièces et données.
+- [ ] Décider séparément de la reprise des commissions dans Finance et vérifier le profil émetteur.
 - [ ] Décision explicite avant fusion et mise en production.

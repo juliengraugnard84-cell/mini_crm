@@ -1,5 +1,13 @@
 # Validation réglementaire · registre initial
 
+## Phase 8 · contrôle documentaire des publications 2026
+
+Les numéros et paginations des quatre PDF DGFiP référencés ci-dessous ont été recoupés avec les originaux publiés. Le [3310-TIC](https://www.impots.gouv.fr/sites/default/files/formulaires/3310-tic-sd/2026/3310-tic-sd_5412.pdf) et le [2040-TIC-ERA-E](https://www.impots.gouv.fr/sites/default/files/formulaires/2040-tic-era-e-sd/2026/2040-tic-era-e-sd_5393.pdf) ont chacun 13 pages. Le [2040-TIC-VA-E](https://www.impots.gouv.fr/sites/default/files/formulaires/2040-tic-va-e-sd/2026/2040-tic-va-e-sd_5375.pdf) et le [2040-TIC-ATT-E](https://www.impots.gouv.fr/sites/default/files/formulaires/2040-tic-att-e/2026/2040-tic-att-e_5293.pdf) en ont chacun 7.
+
+Les lignes J à M et la grille E23 à E25 du formulaire VA ont été comparées à la structure du calcul et aux exemples 2026. La VA négative a un traitement particulier dans le formulaire. Le moteur suspend la conclusion pour toute VA nulle ou négative. Ne pas généraliser cette grille aux autres usages ni aux autres millésimes. Rapprocher les exemples du [CIBS daté](https://www.legifrance.gouv.fr/codes/section_lc/LEGITEXT000044595989/LEGISCTA000044598449/2026-12-05/) dans sa version applicable à chaque période.
+
+Points ouverts pour le validateur indépendant · tarifs et majorations historiques, référence retenue, ventilation des changements en cours d’exercice, arrondis, régimes particuliers, prescription, preuves et procédure. Aucune validation fiscale, activation ou signature n’est déduite des essais techniques.
+
 ## Phase 7 · vérifications avant usage réel
 
 - Vérifier le périmètre de chaque étude et les pièces de la sélection, la justification de VA, les dates de prescription et le caractère actuel des formulaires. Une étude périmée est exclue des remboursements estimés.
