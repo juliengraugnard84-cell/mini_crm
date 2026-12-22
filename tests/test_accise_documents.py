@@ -118,6 +118,16 @@ class DocumentTests(AcciseDatabase):
     def upload(self,*files):
         return self.post(self.base,documents=[(BytesIO(data),name) for name,data in files])
 
+    def test_inline_classification(self):
+        self.upload(('site.pdf',pdf()))
+        self.assertNotIn('Télécharger le PDF client',self.get(self.base).text)
+        jobs.drain(crm,self.conn)
+        response=self.post(self.base+'/1',revision=2,action='classer',parcours=1,
+                           motif='Contrôle',categorie='facture')
+        self.assertIn('/controle/1/1?parcours=1',response.location)
+        self.assertEqual(self.scalar('SELECT numero FROM accise_documents'),'ABC123')
+        self.assertIn('Valider la ligne',self.client.get(response.location).text)
+
     def test_full_workflow(self):
         raw=pdf()
         self.assertEqual(self.upload(('lot.zip',archive([('site/a.pdf',raw),('doublon.pdf',raw)])),

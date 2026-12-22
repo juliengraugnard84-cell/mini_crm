@@ -4,6 +4,8 @@ import re
 import subprocess
 import time
 from unittest.mock import Mock
+from unittest.mock import patch
+from unittest import TestCase
 
 from flask import url_for
 from psycopg2 import sql
@@ -12,6 +14,29 @@ from test_accise import AcciseDatabase, crm, local_crm, migrate
 from accise import operations, fiscal
 from test_accise_fiscal import sample, rule
 from datetime import date
+
+
+class Deployment(TestCase):
+    def test_isolated_render_activation(self):
+        from accise import enabled_by_environment, jobs
+        with patch.dict(os.environ,{},clear=True):
+            self.assertFalse(enabled_by_environment())
+            os.environ['RENDER_EXTERNAL_HOSTNAME']='preview.onrender.com'
+            self.assertFalse(enabled_by_environment())
+            os.environ['RENDER_EXTERNAL_HOSTNAME']='mini-crm-6fed.onrender.com'
+            self.assertTrue(enabled_by_environment())
+            with patch.object(jobs.subprocess,'run') as run:
+                run.return_value=Mock(returncode=0,stdout=b'{"pages":[]}')
+                jobs.analyze(Mock(LOCAL_MODE=False,app=crm.app),b'fake','png')
+                env=run.call_args.kwargs['env']
+                self.assertEqual(env['ACCISE_OCR_ENGINE'],'tesserocr')
+                self.assertEqual(env['ACCISE_OCR_ENABLED'],'1')
+                from pathlib import Path
+                from hashlib import sha256
+                data=(Path(env['ACCISE_TESSDATA'])/'fra.traineddata').read_bytes()
+                self.assertEqual(sha256(data).hexdigest(),'ced037562e8c80c13122dece28dd477d399af80911a28791a66a63ac1e3445ca')
+            os.environ['ACCISE_ENABLED']='0'
+            self.assertFalse(enabled_by_environment())
 
 
 class Acceptance(AcciseDatabase):

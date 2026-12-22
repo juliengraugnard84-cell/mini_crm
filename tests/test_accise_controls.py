@@ -132,6 +132,25 @@ class ControlTests(AcciseDatabase):
                 self.assertEqual(self.get(path).status_code,403)
             self.assertEqual(self.post(self.path,**self.form).status_code,403)
 
+    def test_single_page(self):
+        screen = self.get('1/documents')
+        self.assertIn('Télécharger le PDF client',screen.text)
+        self.assertIn('parcours=1',screen.text)
+        panel = self.get(self.path+'?parcours=1')
+        self.assertIn('Valider la ligne',panel.text)
+        self.assertIn('Télécharger le PDF client',panel.text)
+        self.assertEqual(self.post(self.path,**dict(self.form,parcours=1,motif='')).status_code,422)
+        result = self.post(self.path,parcours=1,**self.form)
+        self.assertTrue(result.location.endswith('/documents#verification'))
+        screen = self.get('1/documents')
+        self.assertIn('0,1234 MWh',screen.text)
+        token = re.search('name="version" value="([a-f0-9]{64})"',screen.text)[1]
+        pdf = self.post('1/suivi',action='export',format='client',version=token,valider='oui')
+        self.assertEqual(pdf.mimetype,'application/pdf')
+        self.assertTrue(pdf.data.startswith(b'%PDF'))
+        from pypdf import PdfReader
+        self.assertIn('0,1234',''.join(p.extract_text() for p in PdfReader(BytesIO(pdf.data)).pages))
+
     def test_confirm(self):
         self.assertEqual(self.get('1/controle').status_code,200)
         page = self.get(self.path)

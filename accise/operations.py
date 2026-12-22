@@ -270,19 +270,25 @@ METRICS = dict(potential='Récupérable estimé', requested='Demandé', received
                paid='Encaissé TTC', outstanding='Solde TTC')
 
 
+def overview(cur,case):
+    case_id = case["id"]
+    data = snapshot(cur, case)
+    events = history(cur, case_id)
+    account = accounts(cur,[case_id],{case_id:events})[case_id]
+    state = totals(account,data['studies'],events)
+    data.update(events=events, state=state)
+    version = hashlib.sha256(str((data['version'], [e['id'] for e in events],
+                                 state['invoices'], state['usd'])).encode()).hexdigest()
+    return data,version
+
+
 def register_operations(bp, crm, transactional):
     @bp.route('/<int:case_id>/suivi', methods=['GET','POST'])
     @transactional
     def operations(cur, case_id):
         f = request.form if request.method == 'POST' else None
         case = db.get_case(cur, case_id, f)
-        data = snapshot(cur, case)
-        events = history(cur, case_id)
-        account = accounts(cur,[case_id],{case_id:events})[case_id]
-        state = totals(account,data['studies'],events)
-        data.update(events=events, state=state)
-        version = hashlib.sha256(str((data['version'], [e['id'] for e in events],
-                                     state['invoices'], state['usd'])).encode()).hexdigest()
+        data,version = overview(cur,case)
         if f is None:
             return render_template('accise/operations.html', **data, token=version, metrics=METRICS,
                                    stages=STAGES, modes=MODES, steps=STEPS, letters=reports.LETTERS)

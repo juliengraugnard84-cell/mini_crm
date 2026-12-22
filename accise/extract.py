@@ -16,6 +16,15 @@ MAX_PIXELS = 24_000_000
 def ocr(image):
     if os.getenv('ACCISE_OCR_ENABLED','0').lower() not in ('1','true'):
         raise ValueError('OCR désactivé. Activez le moteur local puis relancez.')
+    if os.getenv('ACCISE_OCR_ENGINE')=='tesserocr':
+        try:
+            from tesserocr import PyTessBaseAPI, PSM
+            image.thumbnail((2600,2600))
+            with PyTessBaseAPI(path=os.environ['ACCISE_TESSDATA'],lang='fra',psm=PSM.SINGLE_BLOCK) as api:
+                api.SetImage(image.convert('L'))
+                return api.GetUTF8Text().strip()
+        except (ImportError,RuntimeError,OSError) as exc:
+            raise ValueError('Lecture des scans indisponible. Vérifiez le moteur OCR français.') from exc
     binary = os.getenv('ACCISE_TESSERACT') or shutil.which('tesseract')
     if not binary and os.name=='nt':
         binary = r'C:\Program Files\Tesseract-OCR\tesseract.exe'

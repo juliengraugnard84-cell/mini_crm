@@ -47,7 +47,7 @@ def snapshot(cur,case):
     if not case['profil'].get('industrie'):
         alerts.append('Activité réelle et usages de l’électricité à documenter.')
     return dict(case=case,docs=docs,alerts=alerts,gaps=gaps,version=version,studies=studies,
-                meters=meters,years=years,rows=rows,stamp=stamp)
+                meters=meters,years=years,rows=rows,stamp=stamp,volumes=report['totals'])
 
 
 def lines(items,empty=''):

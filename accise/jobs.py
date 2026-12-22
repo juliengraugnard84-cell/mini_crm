@@ -69,7 +69,12 @@ def analyze(crm, data, ext, preview=None):
     env = {k:v for k,v in os.environ.items() if k.upper() in
            ('PATH','SYSTEMROOT','WINDIR','TEMP','TMP','LANG','ACCISE_TESSERACT','ACCISE_TESSDATA')}
     env['OMP_THREAD_LIMIT']='1'
-    env['ACCISE_OCR_ENABLED']=os.getenv('ACCISE_OCR_ENABLED','1' if crm.LOCAL_MODE else '0')
+    hosted = not crm.LOCAL_MODE and os.getenv('RENDER_EXTERNAL_HOSTNAME')=='mini-crm-6fed.onrender.com'
+    env['ACCISE_OCR_ENABLED']=os.getenv('ACCISE_OCR_ENABLED','1' if crm.LOCAL_MODE or hosted else '0')
+    if hosted:
+        env.setdefault('ACCISE_TESSDATA',str(Path(__file__).with_name('ocr')))
+        if not env.get('ACCISE_TESSERACT'):
+            env['ACCISE_OCR_ENGINE']='tesserocr'
     model = Path(crm.app.root_path)/'instance'/'local_crm'/'ocr'
     if crm.LOCAL_MODE and (model/'fra.traineddata').is_file():
         env.setdefault('ACCISE_TESSDATA',str(model))

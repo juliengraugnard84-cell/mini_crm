@@ -33,7 +33,7 @@
   <div class="acc-scroll"><table>
   <thead><tr><th>Entreprise</th><th>Statut</th><th>Sites</th><th>Compteurs</th><th>Exercices</th><th>Échéance</th></tr></thead>
   <tbody>{% for r in rows %}<tr>
-    <td><a href="{{ url_for('accise.detail',case_id=r.id) }}"><b>{{ r.entreprise }}</b></a><small>N° {{ r.id }} · {{ fr(r.siren) }} · {{ fr(r.ouverture) }}</small></td>
+    <td><a href="{{ url_for('accise.detail',case_id=r.id) }}"><b>{{ r.entreprise }}</b></a><small>N° {{ r.id }} · {{ fr(r.siren) }} · {{ fr(r.ouverture) }}</small><a href="{{ url_for('accise.documents',case_id=r.id) }}">Analyser et exporter</a></td>
     <td>{{ statuses[r.statut] }}<small><a href="{{ url_for('accise.operations',case_id=r.id) }}">{{ r.stage }}</a></small>{% if r.next_date %}<small class="{{ 'acc-warn' if r.next_date<=today }}">Suivi le {{ fr(r.next_date) }}</small>{% endif %}</td><td>{{ r.sites }}</td><td>{{ r.compteurs }}</td><td>{{ r.exercices }}</td>
     <td>{{ fr(r.limite) }}{% if r.alerte %}<small class="acc-warn">{{ r.alerte }}</small>{% endif %}</td>
   </tr>{% endfor %}</tbody></table></div>

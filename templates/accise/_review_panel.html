@@ -1,0 +1,65 @@
+<section class="acc-box">
+{% if embedded %}<a href="{{ url_for('accise.documents',case_id=case.id,_anchor='verification') }}">Fermer la vérification</a>
+{% else %}<a href="{{ url_for('accise.controls',case_id=case.id) }}">← Contrôles · {{ case.entreprise }}</a>{% endif %}
+<h2>{{ doc.nom }} · ligne {{ line }}</h2>
+<a href="{{ url_for('accise.document',case_id=case.id,key=doc.id) }}">Classement de la pièce</a>
+{% if not doc.verifie %}<p class="acc-warn">Confirmez d’abord le classement de la pièce pour pouvoir valider.</p>{% endif %}
+{% for warning in warnings %}<p class="acc-warn">{{ warning }}</p>{% endfor %}
+{% if history and not accounting and line<500 %}<a href="{{ url_for('accise.review',case_id=case.id,key=doc.id,line=line+1,parcours=1 if embedded else none) }}">Ligne suivante ou nouvelle période pour cette pièce →</a>{% endif %}
+{% if doc.pages|length>1 %}
+<form class="acc-actions" method="get">
+{% if embedded %}<input type="hidden" name="parcours" value="1">{% endif %}
+  <label>Reprendre la lecture depuis<select name="source"><option value="0">Toutes les pages</option>
+  {% for p in doc.pages %}<option value="{{ p.page }}" {% if source==p.page %}selected{% endif %}>Page ou feuille {{ p.page }}</option>{% endfor %}
+  </select></label><button class="btn btn-outline-primary">Relire</button>
+  <small>Enregistrez vos modifications avant de changer de page source.</small>
+</form>
+{% endif %}
+</section>
+<div class="acc-review">
+<section class="acc-box acc-source">
+<div class="acc-actions"><h3>Source · version {{ doc.version }}</h3>
+<a href="{{ url_for('accise.original',case_id=case.id,key=doc.id,jeton=signed) }}">Télécharger l’original</a></div>
+{% for p in doc.pages %}
+<details id="source-{{ p.page }}" {% if source==p.page or (not source and loop.first) %}open{% endif %}><summary>Page ou feuille {{ p.page }} · {{ p.methode }}</summary>
+{% if doc.extension in ('pdf','jpeg','jpg','png') %}<img loading="lazy" alt="Page {{ p.page }} de l’original" src="{{ url_for('accise.original',case_id=case.id,key=doc.id,jeton=signed,page=p.page) }}">{% endif %}
+<pre>{{ p.texte }}</pre></details>
+{% endfor %}
+<small>Si l’aperçu expire après cinq minutes, enregistrez le brouillon puis rouvrez la pièce.</small>
+</section>
+<form method="post" class="acc-box">
+{% if embedded %}<input type="hidden" name="parcours" value="1">{% endif %}
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<input type="hidden" name="revision" value="{{ case.revision }}">
+<input type="hidden" name="piece" value="{{ doc.revision }}">
+<input type="hidden" name="version" value="{{ version }}">
+<input type="hidden" name="source" value="{{ source or 0 }}">
+<h3>{{ 'Postes comptables · €' if accounting else 'Électricité · période incluse' }}</h3>
+{% if accounting %}
+<label>Exercice<select name="exercice"><option value="">Choisir</option>{% for y in years %}<option value="{{ y.id }}" {% if data.exercice==y.id %}selected{% endif %}>{{ fr(y.debut) }} → {{ fr(y.fin) }}</option>{% endfor %}</select></label>
+{% else %}
+<label>Compteur<select name="compteur"><option value="">Choisir</option>{% for m in meters %}<option value="{{ m.id }}" {% if data.compteur==m.id %}selected{% endif %}>{{ m.site }} · {{ m.reference }}</option>{% endfor %}</select></label>
+{% endif %}
+<p>Vérifiez chaque valeur et sa page. Laissez vide si absente. Les indices de confiance sont indicatifs. Les dates de début et fin sont incluses.</p>
+{% for k,label in fields.items() %}
+{% set x=found.get(k) %}
+<div class="acc-field">
+<label>{{ label }} {% if k in labels and k.isupper() %}· {{ k|replace(' ',' / ') }}{% endif %}
+<input name="{{ k }}" value="{{ data.get(k,'') }}" type="{{ 'date' if k in ('date','debut','fin') else 'text' }}" maxlength="400"></label>
+<label>Page<input type="number" min="1" max="{{ doc.pages|length }}" name="page_{{ k }}" value="{{ data.pages.get(k,1) }}"></label>
+{% if x %}<small class="{{ 'acc-warn' if x.weak else '' }}">
+<a href="#source-{{ x.page }}" data-source="{{ x.page }}">p. {{ x.page }} · l. {{ x.line }}</a> · Confiance {{ 'faible' if x.weak else 'indicative' }} · {{ x.raw }} → <b>{{ x.value }}</b></small>{% endif %}
+{% if k in labels %}<label class="acc-check"><input type="checkbox" name="exclus" value="{{ k }}" {% if k in data.exclus %}checked{% endif %}>Exclure ce poste</label>{% endif %}
+</div>{% endfor %}
+<p>Aucune règle fiscale appliquée. En cas de doute, conservez un brouillon. Une nouvelle saisie remplace la validation précédente dans les cumuls.</p>
+<label>Motif de la saisie ou des corrections<textarea name="motif" maxlength="5000" required>{{ request.form.get('motif','') }}</textarea></label>
+<label class="acc-check"><input type="checkbox" name="confirmation" value="1"> J’ai comparé les valeurs et leurs pages avec l’original.</label>
+<div class="acc-actions">
+<button class="btn btn-outline-primary" name="statut" value="brouillon">Enregistrer le brouillon</button>
+<button class="btn btn-primary" name="statut" value="valide">Valider la ligne</button>
+<button class="btn btn-outline-secondary" name="statut" value="ecarte">Écarter</button>
+</div></form></div>
+{% if history %}<section class="acc-box"><h3>Historique de la ligne</h3>
+{% for item in history %}<details><summary>v{{ item.version }} · {{ item.instant.strftime('%d/%m/%Y %H:%M') }} · administrateur {{ item.auteur }} · {{ item.statut }}</summary>
+<p>{{ item.motif }}</p>{% for k,v in item.saisie.items() if v and k not in ('pages','exclus') %}<p>{{ fields.get(k,k) }} · {{ v }} {% if k in item.saisie.pages %} · p. {{ item.saisie.pages[k] }}{% endif %}</p>{% endfor %}</details>{% endfor %}</section>{% endif %}
+<script src="{{ url_for('static',filename='accise_review.js') }}" defer></script>

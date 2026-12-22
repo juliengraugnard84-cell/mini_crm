@@ -23,9 +23,16 @@ def french(value):
     return str(value)
 
 
+def enabled_by_environment():
+    # Opt-in deployment for this CRM only. Explicit disable always wins.
+    host = os.getenv('RENDER_EXTERNAL_HOSTNAME')
+    default = '1' if host == 'mini-crm-6fed.onrender.com' else '0'
+    return os.getenv('ACCISE_ENABLED',default).lower() in ('true','1')
+
+
 def register_accise(crm):
     bp = Blueprint('accise', __name__, url_prefix='/admin/accise')
-    crm.app.config.setdefault('ACCISE_ENABLED', os.getenv('ACCISE_ENABLED','0').lower() in ('true','1'))
+    crm.app.config.setdefault('ACCISE_ENABLED', enabled_by_environment())
 
     def is_admin():
         user = session.get('user') or {}

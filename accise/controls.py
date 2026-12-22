@@ -190,9 +190,17 @@ def register_controls(bp, crm, transactional):
                      db.encoded(context(case,values,meters,years)),ENGINE))
                 db.audit(cur,case_id,actor,'Contrôle documentaire',previous.get('saisie'),
                          dict(document=key,ligne=line,version=version,statut=status,saisie=values),reason)
+                if request.form.get('parcours')=='1':
+                    return redirect(url_for('accise.documents',case_id=case_id,_anchor='verification'))
                 return redirect(url_for('accise.controls',case_id=case_id))
         signed = URLSafeTimedSerializer(crm.app.secret_key,salt='accise-prive-v1').dumps(
             [session['user']['id'],case_id,key,doc['revision']])
-        return render_template('accise/review.html',case=case,doc=doc,fields=fields,found=found,
+        panel = dict(doc=doc,fields=fields,found=found,
             warnings=warnings,accounting=accounting,labels=ACCOUNTS,history=history,version=version,
-            meters=meters,years=years,data=data,line=line,signed=signed,source=source), 422 if post else 200
+            meters=meters,years=years,data=data,line=line,signed=signed,source=source)
+        if request.values.get('parcours')=='1':
+            from .documents import workspace
+            view = workspace(crm,cur,case,embedded=True,**panel)
+        else:
+            view = render_template('accise/review.html',case=case,**panel)
+        return view, 422 if post else 200

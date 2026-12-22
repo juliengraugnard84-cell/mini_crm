@@ -1,37 +1,59 @@
 {% extends 'accise/layout.html' %}
 {% block workspace %}
-<section class="acc-box">
-  <a href="{{ url_for('accise.detail', case_id=case.id) }}">← {{ case.entreprise }} · Dossier n° {{ case.id }}</a>
-  <h2>Documents et analyse</h2>
-  <a class="btn btn-outline-primary" href="{{ url_for('accise.controls',case_id=case.id) }}">Contrôler les données extraites</a>
-  <form method="post" enctype="multipart/form-data" id="acc-upload">
+{% set state=overview.state %}
+{% set here=url_for('accise.documents',case_id=case.id) %}
+<section class="acc-box acc-journey">
+  <div class="acc-head"><div><a href="{{ url_for('accise.detail',case_id=case.id) }}">← Fiche du dossier n° {{ case.id }}</a>
+  <h2>{{ case.entreprise }}</h2></div>
+  <nav><a href="#depot">1. Déposer</a><a href="#verification">2. Vérifier</a><a href="#synthese">3. PDF client</a></nav></div>
+  <div class="acc-cards">
+    <div><span>Consommation contrôlée</span><strong>{{ fr((volumes[0]+volumes[1])/1000 if volumes else none) }} MWh</strong></div>
+    <div><span>Remboursement potentiel</span><strong>{{ fr(state.potential) }} €</strong></div>
+    <div><span>Remboursement obtenu</span><strong>{{ fr(state.received) }} €</strong></div>
+    <div><span>Honoraires acquis HT</span><strong>{{ fr(state.get('net')) }} €</strong></div>
+  </div>
+  <small>Un tiret indique une valeur indisponible. Les estimations dépendent des études à jour.</small>
+</section>
+<section class="acc-box" id="depot">
+  <h2>1. Déposer les documents</h2>
+  <form method="post" action="{{ here }}" enctype="multipart/form-data" id="acc-upload" data-limit="{{ limit }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <label class="acc-drop">Déposez vos fichiers ici ou sélectionnez-les
+    <label class="acc-drop">Glissez vos fichiers ici ou cliquez pour les choisir
       <input type="file" name="documents" multiple required accept=".pdf,.zip,.xlsx,.xls,.csv,.png,.jpg,.jpeg">
-      <small>PDF, ZIP, Excel, CSV, JPEG ou PNG · {{ limit }} Mo par envoi · 300 entrées maximum par archive, sans ZIP imbriqué</small>
+      <small>PDF, ZIP, Excel, CSV, JPEG ou PNG · {{ limit }} Mo par envoi · 300 entrées maximum, sans ZIP imbriqué</small>
     </label>
     <div class="acc-actions"><button class="btn btn-primary">Importer et analyser</button>
-    <span role="status" id="acc-selection"></span></div>
+    <span role="status" id="acc-selection">L’import et la lecture démarrent dès la sélection.</span></div>
   </form>
-</section>
-<section class="acc-box" id="acc-progress" data-url="{{ url_for('accise.document_progress',case_id=case.id) }}" data-pending="{{ counts.restant }}">
-  <h2>Traitement local</h2>
-  <div class="acc-chips" aria-live="polite">
-  {% for k,label in [('total','Fichiers actifs'),('classes','Classés'),('analyses','Textes extraits'),('restant','À traiter'),('erreurs','Erreurs'),('verifier','À contrôler')] %}
-    <span>{{ label }} · <b data-count="{{ k }}">{{ counts[k] }}</b></span>
-  {% endfor %}
+  <div id="acc-progress" data-url="{{ url_for('accise.document_progress',case_id=case.id) }}" data-pending="{{ counts.restant }}">
+    <progress aria-label="Traitement des fichiers" max="{{ counts.total or 1 }}" value="{{ counts.total-counts.restant }}"></progress>
+    <div class="acc-chips" aria-live="polite">
+    {% for k,label in [('total','Fichiers actifs'),('classes','Classés'),('analyses','Textes extraits'),('restant','À traiter'),('erreurs','Erreurs'),('verifier','Classements à vérifier')] %}
+      <span>{{ label }} · <b data-count="{{ k }}">{{ counts[k] }}</b></span>
+    {% endfor %}
+    </div>
+    <p id="acc-refresh" role="status">{{ 'Lecture en cours…' if counts.restant }}</p>
+    <a href="{{ here }}">Actualiser la liste</a>
   </div>
-  <p>Les archives comptent comme fichiers actifs. Les suggestions de classement restent à vérifier.</p>
-  <p id="acc-refresh" role="status"></p>
-  <a href="{{ url_for('accise.documents',case_id=case.id) }}">Actualiser la liste</a>
 </section>
+<section class="acc-box" id="verification">
+  <div class="acc-head"><h2>2. Vérifier l’analyse</h2>
+    <a href="{{ url_for('accise.controls',case_id=case.id) }}">Détail des cumuls par site et compteur</a></div>
+  {% if overview.gaps or overview.alerts %}<details {{ 'open' if not embedded and counts.total and not counts.restant }}>
+    <summary class="acc-warn">{{ overview.gaps|length + overview.alerts|length }} point(s) à vérifier</summary>
+    {% for a in overview.alerts+overview.gaps %}<p>{{ a }}</p>{% endfor %}
+  </details>{% endif %}
+  {% if not counts.total %}<p>Les pièces et les propositions de classement apparaîtront ici après le dépôt.</p>{% endif %}
+  {% if embedded %}<p>Vérifiez les données sur l’original avant validation. Enregistrez avant de changer de pièce.</p>{% endif %}
+</section>
+{% if embedded %}{% include 'accise/_review_panel.html' %}{% endif %}
 {% for active,title in [(true,'Pièces du dossier'),(false,'Versions précédentes et retraits')] %}
 {% set group=rows|selectattr('etat','equalto','actif')|list if active else rows|rejectattr('etat','equalto','actif')|list %}
 {% if group %}
 <section class="acc-box">
-  <h2>{{ title }} · {{ group|length }}</h2>
+  <h3>{{ title }} · {{ group|length }}</h3>
   <div class="acc-scroll"><table>
-  <thead><tr><th>Original</th><th>Classement</th><th>Traitement</th><th>Contrôle</th></tr></thead>
+  <thead><tr><th>Original</th><th>Classement</th><th>Traitement</th><th>Vérification</th></tr></thead>
   <tbody>{% for r in group %}<tr>
     <td><a href="{{ url_for('accise.document',case_id=case.id,key=r.id) }}">{{ r.nom }}</a>
     <small>N° {{ r.id }} · v{{ r.version }} · {{ fr(r.cree_le) }}{% if r.archive_id %} · ZIP n° {{ r.archive_id }}{% endif %}</small></td>
@@ -40,10 +62,50 @@
       {% if r.total_zip %}<small>{{ r.position_zip }}/{{ r.total_zip }} · {{ r.doublons }} doublon(s)</small>{% endif %}
       {% if r.erreur %}<small class="acc-warn">{{ r.erreur }}</small>{% endif %}</td>
     <td>{% if not active %}{{ 'Retiré' if r.etat=='retire' else 'Remplacé' }}
-        {% elif r.extension!='zip' %}{{ 'Classement vérifié' if r.verifie else 'À vérifier' }}{% endif %}
+        {% elif r.extension!='zip' and r.statut=='termine' %}
+          {% if not r.verifie %}
+          <form method="post" action="{{ url_for('accise.update_document',case_id=case.id,key=r.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="revision" value="{{ r.revision }}">
+            <input type="hidden" name="action" value="classer">
+            <input type="hidden" name="parcours" value="1">
+            <input type="hidden" name="motif" value="Classement confirmé par l’administrateur depuis l’analyse">
+            <select name="categorie" aria-label="Type de pièce {{ r.id }}" required>
+              <option value="">Choisir le type</option>{% for k,v in kinds.items() if k not in ('archive','inconnu') %}<option value="{{ k }}" {{ 'selected' if k==r.categorie }}>{{ v }}</option>{% endfor %}
+            </select>
+            <button class="btn btn-outline-primary">Confirmer le type</button>
+          </form>
+          {% endif %}
+          {% if r.categorie in reviewable %}
+          {% for item in r.lines %}<a class="acc-review-link" href="{{ url_for('accise.review',case_id=case.id,key=r.id,line=item.ligne,parcours=1,_anchor='verification') }}">{{ {'valide':'Validée','ecarte':'Écartée','brouillon':'Brouillon','à revoir':'À revoir'}.get(item.statut,'Vérifier les données') }} · ligne {{ item.ligne }}</a>{% endfor %}
+          {% elif r.verifie %}Classement vérifié{% endif %}
+        {% endif %}
         {% if r.similaire %}<small class="acc-warn">Numéro ou texte similaire</small>{% endif %}</td>
   </tr>{% endfor %}</tbody></table></div>
 </section>
 {% endif %}{% endfor %}
-<script src="{{ url_for('static',filename='accise.js') }}" defer></script>
+<section class="acc-box" id="synthese">
+  <div class="acc-head"><h2>3. Synthèse client</h2>
+    <a href="{{ url_for('accise.tax',case_id=case.id) }}">Ouvrir l’étude fiscale</a></div>
+  {% if counts.restant %}<p>Attendez la fin du traitement avant de produire le PDF.</p>
+  {% else %}
+    {% if state.potential is none %}<p class="acc-warn">Sans étude exploitable, la synthèse ne conclut pas sur le remboursement.</p>{% endif %}
+    {% if counts.erreurs or counts.verifier %}<p class="acc-warn">Des fichiers restent à contrôler. Les données non validées sont exclues des calculs.</p>{% endif %}
+    <form method="post" action="{{ url_for('accise.operations',case_id=case.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="action" value="export">
+      <input type="hidden" name="format" value="client">
+      <input type="hidden" name="revision" value="{{ case.revision }}">
+      <input type="hidden" name="version" value="{{ token }}">
+      <label class="acc-check"><input type="checkbox" name="valider" value="oui" required>J’ai vérifié le périmètre et les données de cette synthèse.</label>
+      <button class="btn btn-primary">Télécharger le PDF client</button>
+    </form>
+  {% endif %}
+  <div class="acc-actions">
+    <a href="{{ url_for('accise.operations',case_id=case.id) }}">Suivi, honoraires, Excel et dossier ZIP</a>
+    <a href="{{ url_for('accise.forms',case_id=case.id) }}">CERFA et attestations</a>
+    <a href="{{ url_for('accise.case_ai',case_id=case.id) }}">Assistant du dossier</a>
+  </div>
+</section>
+<script src="{{ url_for('static',filename='accise.js') }}?v=2" defer></script>
 {% endblock %}

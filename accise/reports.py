@@ -91,6 +91,12 @@ def report(data, mode, letter=None):
                 line(f"{site['nom']} · {site['siret']} · {site['adresse']}")
             table(['Site','Point de livraison','Référence annuelle (MWh)'],
                   [(m['site'],m['reference'],m['mwh']) for m in data['meters']])
+            measured = [(name,real/1000,estimated/1000,(real+estimated)/1000)
+                        for (group,name),(real,estimated) in data.get('volumes',[]) if group=='Compteur']
+            if measured:
+                title('Consommation des pièces contrôlées')
+                line('Volumes cumulés sur les périodes disponibles, indépendamment du périmètre fiscal retenu.')
+                table(['Point','Réel (MWh)','Estimé (MWh)','Total (MWh)'],measured)
         for s in data['studies']:
             r = s['resultat']
             title(f"{french(s['debut'])} au {french(s['fin'])} · étude {s['id']}")

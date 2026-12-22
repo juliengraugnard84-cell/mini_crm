@@ -57,6 +57,32 @@ def classify(cur,doc,form):
     return fields
 
 
+def workspace(crm,cur,case,**review):
+    from .operations import overview
+    from .analysis import ENERGY, BOOKS
+    case_id = case['id']
+    counts=progress(cur,case_id)
+    cur.execute("""SELECT d.*,j.statut,j.erreur,j.total_zip,j.position_zip,j.doublons,
+        EXISTS(SELECT 1 FROM accise_documents other
+          LEFT JOIN accise_extractions ext ON ext.document_id=other.id
+          WHERE other.dossier_id=d.dossier_id AND other.id<>d.id AND other.etat='actif'
+            AND ((d.numero IS NOT NULL AND other.numero=d.numero) OR ext.empreinte=x.empreinte)) AS similaire
+        FROM accise_documents d JOIN accise_jobs j ON j.document_id=d.id
+        LEFT JOIN accise_extractions x ON x.document_id=d.id
+        WHERE d.dossier_id=%s ORDER BY d.id DESC""",(case_id,))
+    rows=[dict(r) for r in cur.fetchall()]
+    data,version = overview(cur,case)
+    volumes = dict(data['volumes']).get(('Entreprise','Ensemble du dossier'))
+    for doc in rows:
+        doc['lines'] = [r for r in data['rows'] if r['id']==doc['id']]
+    if counts['restant']:
+        jobs.start(crm)
+    return render_template('accise/documents.html',case=case,rows=rows,counts=counts,kinds=jobs.KINDS,
+        overview=data,token=version,volumes=volumes,reviewable=ENERGY+BOOKS,
+        limit=min(int(crm.app.config.get('MAX_CONTENT_LENGTH') or intake.MAX_FILE),intake.MAX_FILE)//intake.MB,
+        **review)
+
+
 def register_documents(bp,crm):
     def index(case_id):
         return redirect(url_for('accise.documents',case_id=case_id))
@@ -79,6 +105,12 @@ def register_documents(bp,crm):
             else:
                 flash(message,'success')
                 jobs.start(crm)
+                if request.form.get('parcours')=='1' and kw.get('key'):
+                    from .analysis import ENERGY, BOOKS
+                    if request.form.get('categorie') in ENERGY+BOOKS:
+                        return redirect(url_for('accise.review',case_id=case_id,key=kw['key'],
+                                                line=1,parcours=1,_anchor='verification'))
+                    return redirect(url_for('accise.documents',case_id=case_id,_anchor='verification'))
             return index(case_id)
         return run
 
@@ -89,20 +121,7 @@ def register_documents(bp,crm):
     def documents(case_id):
         with crm.get_db().cursor() as cur:
             case=db.get_case(cur,case_id)
-            counts=progress(cur,case_id)
-            cur.execute("""SELECT d.*,j.statut,j.erreur,j.total_zip,j.position_zip,j.doublons,
-                EXISTS(SELECT 1 FROM accise_documents other
-                  LEFT JOIN accise_extractions ext ON ext.document_id=other.id
-                  WHERE other.dossier_id=d.dossier_id AND other.id<>d.id AND other.etat='actif'
-                    AND ((d.numero IS NOT NULL AND other.numero=d.numero) OR ext.empreinte=x.empreinte)) AS similaire
-                FROM accise_documents d JOIN accise_jobs j ON j.document_id=d.id
-                LEFT JOIN accise_extractions x ON x.document_id=d.id
-                WHERE d.dossier_id=%s ORDER BY d.id DESC""",(case_id,))
-            rows=[dict(r) for r in cur.fetchall()]
-        if counts['restant']:
-            jobs.start(crm)
-        return render_template('accise/documents.html',case=case,rows=rows,counts=counts,kinds=jobs.KINDS,
-            limit=min(int(crm.app.config.get('MAX_CONTENT_LENGTH') or intake.MAX_FILE),intake.MAX_FILE)//intake.MB)
+            return workspace(crm,cur,case)
 
     @bp.get('/<int:case_id>/documents/progression')
     def document_progress(case_id):
@@ -206,7 +225,12 @@ def register_documents(bp,crm):
                            WHERE document_id=%s""",(key,))
             after={'statut':'attente'}
         elif choice=='classer' and doc['statut'] in ('termine','erreur'):
-            after=classify(cur,doc,request.form)
+            values = request.form
+            if values.get('parcours')=='1':
+                values = {k:str(doc[k] or '') for k in ('annee','numero','fournisseur','etablissement_id',
+                                                        'compteur_id','exercice_id')}
+                values['categorie'] = request.form.get('categorie')
+            after=classify(cur,doc,values)
         else:
             abort(400)
         jobs.log(cur,dict(doc,auteur=actor),choice.capitalize(),after,reason,doc)
