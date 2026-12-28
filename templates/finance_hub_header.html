@@ -1,7 +1,12 @@
 <header class="finance-heading">
     <h1>{{ 'Préparer la facturation' if preparing else 'CA et facturation' }}</h1>
     {% if preparing %}<a class="btn btn-outline-primary" href="{{ overview_url }}">Retour au CA</a>
-    {% else %}<a class="btn btn-primary" href="{{ billing_url }}">{{ 'Préparer la facturation' if request.args.get('beneficiary') else 'Préparer ma facturation' }}</a>{% endif %}
+    {% elif current_user.role=='admin' %}
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-primary" href="{{ billing_url }}">Créer une facture</a>
+        <a class="btn btn-primary" href="{{ url_for('finance.billing') }}">Facturation</a>
+    </div>
+    {% else %}<a class="btn btn-primary" href="{{ billing_url }}">Préparer ma facturation</a>{% endif %}
 </header>
 <form id="finance-filters" class="finance-filters" method="get" action="{{ url_for('finance.home') }}">
     {% if request.args.get('pending_billing')=='1' %}<input type="hidden" name="pending_billing" value="1">{% endif %}

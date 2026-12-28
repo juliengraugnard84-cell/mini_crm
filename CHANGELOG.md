@@ -1,5 +1,9 @@
 # Journal des changements
 
+## 28 décembre 2026 · Facturation des commerciaux
+
+Dans CA et facturation, le bouton Facturation ouvre le relevé mensuel administrateur. Les trois sélections pilotent le détail et le PDF Synergy Group. Le mois de production correspond aux signatures de deux mois plus tôt. Le bouton Créer une facture conserve le parcours de saisie existant. Aucun changement de schéma ni de l’échéancier prévisionnel. Voir la [recette locale](FACTURATION_RECETTE.md).
+
 ## 22 décembre 2026 · Synergy Accise · phase 8 locale
 
 La [recette technique](ACCISE_RECETTE.md) documente 226 tests Python et 8 JavaScript réussis, les mesures locales, le contrôle des droits et la restauration du schéma de test. Aucune migration supplémentaire. Les tests de non-régression incluent les échecs simulés de stockage et de base.

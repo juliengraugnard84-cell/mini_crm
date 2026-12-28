@@ -69,3 +69,7 @@
 - [ ] Revue RGPD, audit de l’environnement cible, concurrence, charge OCR et restauration conjointe des pièces et données.
 - [ ] Décider séparément de la reprise des commissions dans Finance et vérifier le profil émetteur.
 - [ ] Décision explicite avant fusion et mise en production.
+
+## Contrôle de séparation avec Finance · 28 décembre 2026
+
+- [x] [Relevé de facturation des commerciaux](FACTURATION_RECETTE.md) limité aux commissions clients de Finance. Aucune reprise de données Accise.

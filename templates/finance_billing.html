@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}Facturation · {{ sheet.label }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='finance_billing.css') }}">
+<section class="billing">
+  <form method="get" action="{{ url_for('finance.billing') }}" onchange="this.requestSubmit()">
+    <label>Commercial<select name="beneficiary" class="form-select">
+      <option value="">Équipe globale</option>
+      {% for id, name in choices.items() %}<option value="{{ id }}" {{ 'selected' if sheet.uid == id }}>{{ name }}</option>{% endfor %}
+    </select></label>
+    <label>Mois<select name="month" class="form-select">
+      {% for name in sheet.months %}<option value="{{ loop.index }}" {{ 'selected' if loop.index == sheet.month.month }}>{{ name }}</option>{% endfor %}
+    </select></label>
+    <label>Année<select name="year" class="form-select">
+      {% for year in years %}<option {{ 'selected' if year == sheet.month.year }}>{{ year }}</option>{% endfor %}
+    </select></label>
+  </form>
+  <header>
+    <div><h1>Facturation · {{ sheet.label }}</h1>
+      <strong>{{ sheet.scope }}</strong> · Production {{ sheet.production }}</div>
+    <a class="btn btn-primary" href="{{ url_for('finance.billing', beneficiary=sheet.uid, month=sheet.month.month, year=sheet.month.year, format='pdf', version=sheet.version) }}">Exporter en PDF</a>
+  </header>
+  <dl>{% for label, amount in sheet.metrics %}<div><dt>{{ label }}</dt><dd>{{ amount }}</dd></div>{% endfor %}</dl>
+  {% for group in sheet.groups %}
+  <h2>{{ group.name }}</h2>
+  <div class="billing-detail">
+    <table aria-label="Commissions de {{ group.name }}">
+      <thead><tr>{% for label in sheet.headers %}<th scope="col">{{ label }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for cells, changes in group.lines %}
+        <tr>{% for value in cells %}<td>{{ value }}</td>{% endfor %}</tr>
+        {% if changes %}<tr class="billing-change"><td colspan="9">{{ changes|join(' · ') }}</td></tr>{% endif %}
+        {% endfor %}
+      </tbody>
+      <tfoot><tr><th colspan="8" scope="row">Sous-total · {{ group.name }}</th><td>{{ group.subtotal }}</td></tr></tfoot>
+    </table>
+  </div>
+  {% else %}<p>Aucun montant à facturer pour cette période.</p>{% endfor %}
+  <footer>Total général HT <strong>{{ sheet.total }}</strong></footer>
+  <a href="{{ url_for('finance.home') }}">Retour au chiffre d’affaires</a>
+</section>
+{% endblock %}

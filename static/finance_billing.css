@@ -1,0 +1,22 @@
+.billing {color:#152f50; font-variant-numeric:tabular-nums; min-width:0}
+.billing form,.billing dl,.billing header {display:flex; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1.6rem}
+.billing label {flex:1 1 10rem; font-weight:600}
+.billing select {margin-top:.4rem}
+.billing header {justify-content:space-between}
+.billing h1 {font-size:1.55rem; margin:0 0 .45rem}
+.billing h2 {font-size:1.1rem; margin:1.6rem 0 .75rem}
+.billing dl {gap:.6rem; align-items:stretch}
+.billing dl div {flex:1 1 auto; background:white; padding:1rem; border-radius:.7rem; border:1px solid #dfe7ef}
+.billing dt {font-size:.84rem; font-weight:500}
+.billing dd {font-size:1.18rem; font-weight:700; margin:.4rem 0 0}
+.billing dl div:last-child {color:white; background:#075f78}
+.billing-detail {overflow-x:auto; background:white; border-radius:.75rem}
+.billing table {width:100%; font-size:.86rem}
+.billing :is(th,td) {padding:.8rem; border-bottom:1px solid #e4ecf1; overflow-wrap:anywhere; min-width:6rem}
+.billing :is(th,td):nth-child(n+6),.billing td:last-child {text-align:right}
+.billing td:nth-child(n+6),.billing tfoot td {white-space:nowrap}
+.billing td:last-child,.billing tfoot {font-weight:700}
+.billing thead,.billing tfoot {background:#edf5f8}
+.billing .billing-change td {background:#fff7ec; color:#92451a; font-size:.8rem}
+.billing footer {text-align:right; padding:1.3rem 0; font-size:1.2rem}
+.billing footer strong {margin-left:1rem; color:#075f78}

@@ -39,7 +39,7 @@ def date_basis(args):
     return basis
 
 
-def load_rows(cur, user, args, settings):
+def load_rows(cur, user, args, settings, *, billing_sheet=False):
     start, end = period(args)
     basis=date_basis(args)
     if basis in ('payment','billing'):
@@ -69,7 +69,15 @@ def load_rows(cur, user, args, settings):
         if args.get(field):
             where.append(column + '=%s')
             params.append(args[field])
-    cur.execute('''SELECT e.*,r.commercial,r.signed_on,r.date,r.supplier_name,r.energy_type,
+    extra = ''
+    if billing_sheet:
+        where.extend(["u.role='commercial'", "e.category='clients'", "e.legacy_status='to_invoice'",
+                      """NOT EXISTS (SELECT 1 FROM finance_invoice_lines bl
+                         JOIN finance_invoices bi ON bi.id=bl.invoice_id
+                         WHERE bl.entry_id=e.id AND bi.status<>'cancelled'
+                         AND (bi.status='draft' OR bi.kind IN ('standard','balance')))"""])
+        extra = 'r.commission_rate,'
+    cur.execute('''SELECT ''' + extra + '''e.*,r.commercial,r.signed_on,r.date,r.supplier_name,r.energy_type,
         r.montant::numeric AS ca,COALESCE(cl.name,r.dossier) AS client_name,
         COALESCE(c.partner,r.revenue_source) AS partner,c.reference,c.starts_on,c.ends_on,
         c.billing_on,c.payable_on,c.comments,u.username AS beneficiary
@@ -103,6 +111,8 @@ def load_rows(cur, user, args, settings):
         inv = invoiced.get(row['id'], {})
         legacy = row['legacy_status']
         billed = money(inv.get('billed', row['amount'] if legacy in ('invoiced', 'paid') else 0))
+        if billing_sheet:
+            row['billed'] = billed
         received = money(inv.get('received', row['amount'] if legacy == 'paid' else 0))
         net = row['amount'] - row['clawback'] + row['regularization']
         row.update(received=received, remaining=net-received, to_invoice=max(Decimal(0), net-billed))
@@ -159,9 +169,28 @@ def register_finance(crm):
                 abort(403)
         return dict(row)
 
+    @bp.route('/facturation')
+    @guarded(admin=True)
+    def billing():
+        from finance_billing import prepare, export_pdf
+        with crm.get_db().cursor() as cur:
+            sheet, choices, years = prepare(cur, session['user'], request.args, load_rows)
+        if request.args.get('format') == 'pdf':
+            if request.args.get('version') and request.args['version'] != sheet['version']:
+                return 'Les commissions ont changé. Actualisez le relevé avant de l’exporter.', 409
+            response = send_file(export_pdf(sheet), as_attachment=True, mimetype='application/pdf',
+                                 download_name=f"facturation-{sheet['month']:%Y-%m}-{sheet['uid'] or 'equipe'}.pdf")
+        else:
+            response = crm.app.make_response(render_template('finance_billing.html', sheet=sheet,
+                                                            choices=choices, years=years))
+        response.headers['Cache-Control'] = 'private, no-store'
+        return response
+
     @bp.route('/')
     @guarded()
     def home():
+        if request.args.get('view') == 'billing':
+            return billing()
         with crm.get_db().cursor() as cur:
             cur.execute('SELECT * FROM finance_settings WHERE id=1')
             settings = dict(cur.fetchone())

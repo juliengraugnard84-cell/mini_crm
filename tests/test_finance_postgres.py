@@ -97,6 +97,69 @@ class FinancePostgresTests(unittest.TestCase):
             cur.execute(query,params)
             return cur.fetchone()[0]
 
+    def test_billing_calendar_and_access(self):
+        path = '/finance/facturation'
+        page = self.client.get(path).get_data(as_text=True)
+        form = page.split('<section class="billing">')[1].split('</form>')[0]
+        self.assertEqual(form.count('<select '), 3)
+        self.assertIn(f'value="{date.today().month}" selected', page)
+        self.assertIn(f'selected>{date.today().year}</option>', page)
+        for month, expected in [(1, 'Novembre 2026'), (2, 'Décembre 2026'), (3, 'Janvier 2027')]:
+            page = self.client.get(f'{path}?year=2027&month={month}').get_data(as_text=True)
+            self.assertIn('Production ' + expected, page)
+            self.assertIn('Aucun montant', page)
+        for query in ('month=13', 'year=oops', 'beneficiary=1'):
+            self.assertEqual(self.client.get(path + '?' + query).status_code, 400)
+        with self.conn.cursor() as cur:
+            cur.execute("UPDATE users SET role='commercial' WHERE id=1")
+        self.assertEqual(self.client.get(path + '?format=pdf').status_code, 403)
+        self.conn.rollback()
+        self.login(2, 'Julien', 'commercial')
+        for url in (path, path + '?format=pdf&beneficiary=3', '/finance/?view=billing'):
+            self.assertEqual(self.client.get(url).status_code, 403)
+
+    def test_billing_groups_snapshot_and_pdf(self):
+        import re
+        from html import unescape
+        from io import BytesIO
+        from pypdf import PdfReader
+        with self.conn.cursor() as cur:
+            cur.execute("""UPDATE users SET commission_rate=95 WHERE id=2;
+                INSERT INTO users(username,role) VALUES('Ancien','inactive');
+                INSERT INTO revenus(date,signed_on,commercial,dossier,montant,commission_rate,aleo_rate)
+                VALUES ('2026-10-01','2026-09-30','Alice','Second dossier',100,20,80),
+                       ('2026-09-01',NULL,'Alice','Non signé',999,20,80),
+                       ('2026-09-01','2026-09-01','Ancien','Inactif',999,20,80);
+                INSERT INTO finance_contracts(revenue_id,reference) VALUES(1,'REF-123');
+                INSERT INTO finance_adjustments(entry_id,kind,amount,status,effective_on,reason)
+                VALUES (1,'clawback',25,'confirmed',CURRENT_DATE,'Test'),
+                       (1,'regularization',5,'regularized',CURRENT_DATE,'Test'),
+                       (1,'clawback',99,'disputed',CURRENT_DATE,'Test')""")
+        self.conn.commit()
+        path = '/finance/facturation?year=2026&month=11'
+        page = self.client.get(path).get_data(as_text=True)
+        self.assertEqual(page.count('Sous-total ·'), 2)
+        for value in ('Ancien','Inactif','Non signé','95,00 %'):
+            self.assertNotIn(value, page)
+        link = unescape(re.search(r'href="([^"]+)">Exporter en PDF', page)[1])
+        pdf = self.client.get(link)
+        self.assertEqual(pdf.mimetype, 'application/pdf')
+        content = ' '.join(p.extract_text() for p in PdfReader(BytesIO(pdf.data)).pages)
+        for value in ('Équipe globale','Novembre 2026','Septembre 2026','REF-123','30,00 %',
+                      'Second dossier','750,00','215,00','-25,00','5,00','175,00','195,00'):
+            self.assertIn(value, page)
+            self.assertIn(value, content)
+        personal = self.client.get(path + '&beneficiary=2').get_data(as_text=True)
+        self.assertNotIn('Second dossier', personal)
+        self.assertIn('175,00', personal)
+        self.create('deposit', deposit_amount='50')
+        self.assertEqual(self.client.get(link).status_code, 409)
+        self.assertNotIn(b'REF-123', self.client.get(path).data)
+        self.post('/invoices/1/issue')
+        balance = self.client.get(path + '&beneficiary=2').get_data(as_text=True)
+        self.assertIn('Déjà facturé', balance)
+        self.assertIn('125,00', balance)
+
     def test_monthly_report_to_individual_billing(self):
         import re
         from html import unescape
