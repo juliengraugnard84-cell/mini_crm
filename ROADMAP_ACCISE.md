@@ -19,6 +19,7 @@
 - [x] Originaux et versions en local, classement, reclassement, accès temporaires et retrait motivé.
 - [x] Lecture PDF, OCR français, tableurs et CSV, file PostgreSQL, reprise et progression.
 - [x] Essai local de 120 pièces avec extraction simulée et contrôle du verrou de traitement.
+- [x] Contrôle du lot avant envoi, relance groupée des échecs actifs, seconde tentative OCR sur texte dispersé, aperçu des photos orienté et signalement des pages sans texte.
 - [ ] Vérifier sur environnement autorisé le stockage S3 privé, les sauvegardes et la restauration des pièces.
 - [ ] Mesurer la charge réelle de lots scannés sur Render avant toute décision de déploiement.
 

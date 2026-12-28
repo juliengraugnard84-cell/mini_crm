@@ -5,6 +5,9 @@
 <a href="{{ url_for('accise.document',case_id=case.id,key=doc.id) }}">Classement de la pièce</a>
 {% if not doc.verifie %}<p class="acc-warn">Confirmez d’abord le classement de la pièce pour pouvoir valider.</p>{% endif %}
 {% for warning in warnings %}<p class="acc-warn">{{ warning }}</p>{% endfor %}
+{% for p in doc.pages if not p.texte|trim %}
+<p class="acc-warn">Page {{ p.page }} sans texte lisible. Vérifiez l’original avant validation.</p>
+{% endfor %}
 {% if history and not accounting and line<500 %}<a href="{{ url_for('accise.review',case_id=case.id,key=doc.id,line=line+1,parcours=1 if embedded else none) }}">Ligne suivante ou nouvelle période pour cette pièce →</a>{% endif %}
 {% if doc.pages|length>1 %}
 <form class="acc-actions" method="get">
@@ -21,7 +24,7 @@
 <div class="acc-actions"><h3>Source · version {{ doc.version }}</h3>
 <a href="{{ url_for('accise.original',case_id=case.id,key=doc.id,jeton=signed) }}">Télécharger l’original</a></div>
 {% for p in doc.pages %}
-<details id="source-{{ p.page }}" {% if source==p.page or (not source and loop.first) %}open{% endif %}><summary>Page ou feuille {{ p.page }} · {{ p.methode }}</summary>
+<details id="source-{{ p.page }}" {% if source==p.page or (not source and loop.first) %}open{% endif %}><summary>Page ou feuille {{ p.page }} · {{ p.methode }}{% if not p.texte|trim %} · Sans texte lisible{% endif %}</summary>
 {% if doc.extension in ('pdf','jpeg','jpg','png') %}<img loading="lazy" alt="Page {{ p.page }} de l’original" src="{{ url_for('accise.original',case_id=case.id,key=doc.id,jeton=signed,page=p.page) }}">{% endif %}
 <pre>{{ p.texte }}</pre></details>
 {% endfor %}

@@ -1,5 +1,11 @@
 # Journal des changements
 
+## 28 décembre 2026 · Accise · import et vérification des pièces
+
+Le navigateur identifie les fichiers vides ou de format non admis avant envoi. Le serveur indique le rang de la pièce refusée sans placer son nom dans la session. Une action administrateur permet de reprendre les lectures en erreur du seul dossier ouvert. L’historique conserve chaque relance.
+
+Le lecteur tente une deuxième reconnaissance sur les images non uniformes sans résultat. La liste indique le nombre de pages traitées par OCR et signale les pages sans texte. L’aperçu suit l’orientation de la photo. Aucune migration, activation fiscale ou transmission. Voir la [recette documentaire](ACCISE_RECETTE.md).
+
 ## 28 décembre 2026 · Facturation des commerciaux
 
 Paiement prévu le 1er du mois. Les dates s’affichent au format jj/mm/aa. Les relevés d’équipe associent chaque dossier à son commercial et détaillent les commissions individuelles avant les trois totaux de CA. La part admin reste réservée au relevé global de l’administrateur.

@@ -99,20 +99,15 @@ def team_notes(rows):
     ] + ['   /   '.join(f'{key} {value}' for key, value in recap['labels'])]
 
 
-def report(rows,fmt,filters,*,global_team=False):
+def report(rows,fmt,filters,*,admin=False):
     headers=['Client','Commercial','Bénéficiaire','Rémunération','Signature','Fournisseur','Partenaire','Énergie',
              'CA ALEO','Commission HT','Décommission','Contestée','Régularisation','Encaissé HT','Solde HT','À facturer HT','Facturation prévue','Paiement prévu']
     fields=['client_name','commercial','beneficiary','category_label','signed_on','supplier_name','partner','energy_type',
             'ca','amount','clawback','disputed','regularization','received','remaining','to_invoice','billing_on','payable_on']
     if fmt=='xlsx':
         return spreadsheet(headers,[[finance_date(r.get(f)) if f.endswith('_on') else r.get(f) for f in fields] for r in rows])
-    totals=summarize(rows)
-    values=[(r.get('commercial') or '—',r['client_name'],r['category_label'],r['amount'],r['clawback'],r['received'],r['remaining'],finance_date(r['payable_on'])) for r in rows]
-    return pdf_document('Aléo Conseils — Synthèse financière',
-        'Filtres : '+', '.join(f'{k}={finance_date(v) if k in ("start", "end") else v}' for k,v in filters.items())+'\nCA ALEO dédupliqué : '+str(totals['ca'])+' €',
-        ['Commercial','Client','Rémunération','Brut HT','Décommission','Encaissé HT','Solde HT','Paiement prévu'],values,
-        [f'Commissions nettes : {totals["net"]} € · reste à facturer : {totals["to_invoice"]} €',
-         'Le CA Aléo est compté une seule fois par revenu.'] + (team_notes(rows) if global_team else []),landscape=True)
+    from finance_ca_pdf import ca_pdf
+    return ca_pdf(rows, filters, admin)
 
 
 def billing_report(rows,fmt,filters,*,global_team=False):

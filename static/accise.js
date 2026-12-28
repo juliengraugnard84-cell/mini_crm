@@ -15,11 +15,14 @@
     }
     form.addEventListener('submit', event => {
         const files = Array.from(input.files);
+        const formats = input.accept.split(',').map(ext => ext.trim().toLowerCase());
+        const invalid = files.find(file => !file.size || !formats.some(ext => file.name.toLowerCase().endsWith(ext)));
         const tooLarge = files.reduce((total,file) => total + file.size, 0) > Number(form.dataset.limit)*1024*1024;
-        if (sending || !files.length || files.length > 300 || tooLarge || edited) {
+        if (sending || !files.length || files.length > 300 || tooLarge || edited || invalid) {
             event.preventDefault();
             if (!sending) selection.textContent = edited
                 ? 'Enregistrez vos modifications puis sélectionnez à nouveau les fichiers.'
+                : invalid ? invalid.name + (invalid.size ? ' · Format non accepté.' : ' · Fichier vide.') + ' Aucun fichier envoyé.'
                 : 'Sélectionnez entre 1 et 300 fichiers en respectant la taille maximale du lot.';
             input.value = '';
             return;

@@ -586,17 +586,26 @@ def register_finance(crm):
     def export(fmt):
         if fmt not in ('pdf','xlsx'):
             abort(404)
+        billing = request.args.get('document') == 'billing'
+        if request.args.get('document','') not in ('','billing'):
+            abort(400)
+        admin = session['user']['role'] == 'admin'
         with crm.get_db().cursor() as cur:
+            cur.execute("SELECT 1 FROM users WHERE id=%s AND role=%s", (session['user']['id'],session['user']['role']))
+            if not cur.fetchone():
+                abort(403)
             cur.execute('SELECT * FROM finance_settings WHERE id=1')
             rows = load_rows(cur,session['user'],request.args,dict(cur.fetchone()))
         from finance_exports import report, billing_report
-        billing=request.args.get('document')=='billing'
-        if request.args.get('document','') not in ('','billing'):
-            abort(400)
-        builder=billing_report if billing else report
-        global_team = session['user']['role'] == 'admin' and request.args.get('view') != 'mine' and not any(
-            request.args.get(key) for key in ('beneficiary', 'commercial', 'category'))
-        response = send_file(builder(rows,fmt,dict(request.args),global_team=global_team),as_attachment=True,download_name=('appel-facturation' if billing else 'aleo-finances' if fmt=='pdf' else 'synergy-finances')+'.'+fmt,
+        if billing:
+            stream = billing_report(rows,fmt,dict(request.args),global_team=admin and request.args.get('view') != 'mine' and not any(
+                request.args.get(key) for key in ('beneficiary','commercial','category')))
+            filename = 'appel-facturation'
+        else:
+            stream = report(rows,fmt,dict(request.args),admin=admin)
+            first,last = period(request.args)
+            filename = f'aleo-ca-{first:%Y%m%d}-{last:%Y%m%d}' if fmt=='pdf' else 'synergy-finances'
+        response = send_file(stream,as_attachment=True,download_name=filename+'.'+fmt,
             mimetype='application/pdf' if fmt=='pdf' else 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
         response.headers['Cache-Control']='private, no-store'
         return response

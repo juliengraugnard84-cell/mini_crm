@@ -76,8 +76,11 @@ def analyze(crm, data, ext, preview=None):
         if not env.get('ACCISE_TESSERACT'):
             env['ACCISE_OCR_ENGINE']='tesserocr'
     model = Path(crm.app.root_path)/'instance'/'local_crm'/'ocr'
-    if crm.LOCAL_MODE and (model/'fra.traineddata').is_file():
-        env.setdefault('ACCISE_TESSDATA',str(model))
+    if crm.LOCAL_MODE:
+        if not (model/'fra.traineddata').is_file():
+            model = Path(__file__).with_name('ocr')
+        if (model/'fra.traineddata').is_file():
+            env.setdefault('ACCISE_TESSDATA',str(model))
     binary = Path(crm.app.root_path)/'venv'/'Scripts'/'python.exe'
     python = str(binary) if crm.LOCAL_MODE and os.name=='nt' and binary.is_file() else sys.executable
     command = [python,'-I',str(Path(__file__).with_name('extract.py')),ext]

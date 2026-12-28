@@ -16,7 +16,7 @@ from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen.canvas import Canvas
 
 from test_accise import AcciseDatabase, crm
-from accise import intake, jobs
+from accise import extract, intake, jobs
 
 
 def archive(items):
@@ -49,6 +49,26 @@ def pdf(scanned=False):
 
 
 class IntakeTests(unittest.TestCase):
+    def test_sparse_ocr_only_after_empty_read(self):
+        with patch.object(extract,'ocr',side_effect=['','EDF 123456']) as reader:
+            image=scan()
+            self.assertEqual(extract.read_scan(image),'EDF 123456')
+            reader.assert_called_with(image,sparse=True)
+        with patch.object(extract,'ocr',return_value='') as reader:
+            self.assertEqual(extract.read_scan(Image.new('L',(120,120),'white')),'')
+            reader.assert_called_once()
+
+    def test_preview_uses_same_orientation_as_ocr(self):
+        image=scan().transpose(Image.Transpose.ROTATE_90)
+        metadata=image.getexif()
+        metadata[274]=6
+        out=BytesIO()
+        image.save(out,'JPEG',exif=metadata)
+        data=out.getvalue()
+        self.assertIn('EDF',jobs.analyze(crm,data,'jpeg')[0]['texte'])
+        with Image.open(BytesIO(jobs.analyze(crm,data,'jpeg',preview=1))) as preview:
+            self.assertEqual(preview.size,(1400,320))
+
     def test_archive_safety(self):
         link=ZipInfo('link.pdf')
         link.external_attr=0o120777 << 16
@@ -127,6 +147,36 @@ class DocumentTests(AcciseDatabase):
         self.assertIn('/controle/1/1?parcours=1',response.location)
         self.assertEqual(self.scalar('SELECT numero FROM accise_documents'),'ABC123')
         self.assertIn('Valider la ligne',self.client.get(response.location).text)
+
+    def test_partial_read_warns_before_review(self):
+        self.upload(('site.pdf',pdf(True)))
+        pages=[dict(page=1,methode='pdf',texte='Facture EDF electricite 400 kWh'),
+               dict(page=2,methode='ocr',texte='')]
+        with patch.object(jobs,'analyze',return_value=pages):
+            jobs.drain(crm,self.conn)
+        html=self.get(self.base).text
+        self.assertIn('OCR · 1 page(s)',html)
+        self.assertIn('Sans texte lisible · page(s) 2',html)
+        self.assertIn('Page 2 sans texte lisible',self.get('1/controle/1/1?parcours=1').text)
+        self.assertFalse(self.scalar('SELECT verifie FROM accise_documents'))
+        self.assertEqual(self.scalar('SELECT count(*) FROM accise_controles'),0)
+
+    def test_retry_failed_only_once_in_current_case(self):
+        self.upload(('ok.csv',b'Bilan;2025'))
+        jobs.drain(crm,self.conn)
+        self.upload(('a.csv',b'Bilan;2024'),('b.csv',b'Bilan;2023'))
+        with patch.object(jobs,'analyze',side_effect=intake.InvalidFile('Interruption simulée')):
+            jobs.drain(crm,self.conn)
+        self.assertIn('Relancer les lectures en erreur (2)',self.get(self.base).text)
+        self.assertEqual(self.post('999/documents/relancer').status_code,404)
+        self.assertEqual(self.get(self.base+'/progression').json['erreurs'],2)
+        for _ in range(2):
+            self.assertEqual(self.post(self.base+'/relancer').status_code,302)
+        self.assertEqual(self.scalar("SELECT count(*) FROM accise_historique WHERE operation='Relancer'"),2)
+        self.assertEqual(self.get(self.base+'/progression').json['restant'],2)
+        jobs.drain(crm,self.conn)
+        self.assertEqual(self.scalar('SELECT count(*) FROM accise_extractions'),3)
+        self.assertNotIn('Relancer les lectures en erreur',self.get(self.base).text)
 
     def test_full_workflow(self):
         raw=pdf()
@@ -225,6 +275,7 @@ class DocumentTests(AcciseDatabase):
 
     def test_duplicates_and_rejected_batch(self):
         self.upload(('ok.csv',b'hello'),('bad.zip',archive([('../bad.pdf',pdf())])))
+        self.assertIn('Fichier n° 2 sur 2',self.get(self.base).text)
         self.assertEqual(self.scalar('SELECT count(*) FROM accise_documents'),0)
         self.assertFalse(list(Path(crm.LOCAL_UPLOAD_ROOT).rglob('*')))
         a=b'Facture numero REF001 EDF electricite 35 MWh'

@@ -13,14 +13,15 @@ MAX_TEXT = 1_500_000
 MAX_PIXELS = 24_000_000
 
 
-def ocr(image):
+def ocr(image, sparse=False):
     if os.getenv('ACCISE_OCR_ENABLED','0').lower() not in ('1','true'):
         raise ValueError('OCR désactivé. Activez le moteur local puis relancez.')
     if os.getenv('ACCISE_OCR_ENGINE')=='tesserocr':
         try:
             from tesserocr import PyTessBaseAPI, PSM
             image.thumbnail((2600,2600))
-            with PyTessBaseAPI(path=os.environ['ACCISE_TESSDATA'],lang='fra',psm=PSM.SINGLE_BLOCK) as api:
+            mode = PSM.SPARSE_TEXT if sparse else PSM.SINGLE_BLOCK
+            with PyTessBaseAPI(path=os.environ['ACCISE_TESSDATA'],lang='fra',psm=mode) as api:
                 api.SetImage(image.convert('L'))
                 return api.GetUTF8Text().strip()
         except (ImportError,RuntimeError,OSError) as exc:
@@ -33,7 +34,7 @@ def ocr(image):
     image.thumbnail((2600,2600))
     buffer = BytesIO()
     image.convert('L').save(buffer,format='PNG')
-    args = [binary,'stdin','stdout','-l','fra','--psm','6']
+    args = [binary,'stdin','stdout','-l','fra','--psm','11' if sparse else '6']
     directory = os.getenv('ACCISE_TESSDATA')
     if directory:
         args += ['--tessdata-dir',directory]
@@ -42,6 +43,17 @@ def ocr(image):
     if result.returncode:
         raise ValueError('OCR français indisponible ou image illisible.')
     return result.stdout.decode('utf8','replace').strip()
+
+
+def read_scan(image):
+    text = ocr(image)
+    if text:
+        return text
+    low, high = image.convert('L').getextrema()
+    if low != high:
+        # A form with scattered fields may contain no single text block.
+        return ocr(image, sparse=True)
+    return text
 
 
 def pdf_pages(data):
@@ -63,7 +75,7 @@ def pdf_pages(data):
                         raise ValueError('Dimensions de page invalides.')
                     bitmap = page.render(scale=min(2.5,2400/max(width,height)))
                     try:
-                        scan = ocr(bitmap.to_pil())
+                        scan = read_scan(bitmap.to_pil())
                         yield 'ocr',scan or content
                     finally:
                         bitmap.close()
@@ -90,7 +102,7 @@ def pages(data, ext):
         with Image.open(BytesIO(data),formats=['JPEG','PNG']) as image:
             if image.width*image.height>MAX_PIXELS or getattr(image,'n_frames',1)>1:
                 raise ValueError('Image trop grande ou animée.')
-            yield 'ocr',ocr(ImageOps.exif_transpose(image))
+            yield 'ocr',read_scan(ImageOps.exif_transpose(image))
     elif ext=='csv':
         if len(data)>MAX_TEXT*4:
             raise ValueError('CSV trop volumineux.')
@@ -132,7 +144,7 @@ def extract(data, ext):
 
 
 def preview(data, ext, page):
-    from PIL import Image
+    from PIL import Image, ImageOps
     if ext in ('pdf','cerfa'):
         import pypdfium2 as pdfium
         doc = pdfium.PdfDocument(data)
@@ -142,7 +154,10 @@ def preview(data, ext, page):
         scale = 1600/max(source.get_size())
         image = source.render(scale=scale).to_pil()
     elif ext in ('jpg','jpeg','png') and page==1:
-        image = Image.open(BytesIO(data))
+        image = Image.open(BytesIO(data),formats=['JPEG','PNG'])
+        if image.width*image.height>MAX_PIXELS or getattr(image,'n_frames',1)>1:
+            raise ValueError('Image trop grande ou animée.')
+        image = ImageOps.exif_transpose(image)
         image.thumbnail((1600,1600))
     else:
         raise ValueError('Aperçu indisponible.')

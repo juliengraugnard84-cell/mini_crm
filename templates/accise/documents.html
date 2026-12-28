@@ -34,6 +34,12 @@
     </div>
     <p id="acc-refresh" role="status">{{ 'Lecture en cours…' if counts.restant }}</p>
     <a href="{{ here }}">Actualiser la liste</a>
+    {% if counts.erreurs and not embedded %}
+    <form method="post" action="{{ url_for('accise.retry_failed',case_id=case.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="btn btn-outline-primary">Relancer les lectures en erreur ({{ counts.erreurs }})</button>
+    </form>
+    {% endif %}
   </div>
 </section>
 <section class="acc-box" id="verification">
@@ -60,6 +66,8 @@
     <td>{{ kinds[r.categorie] }}<small>{{ r.fournisseur or '' }} {{ r.numero or '' }} {{ r.annee or '' }}</small></td>
     <td>{{ {'termine':'Terminé','attente':'En attente','traitement':'En cours','annule':'Annulé','erreur':'Erreur'}[r.statut] }}
       {% if r.total_zip %}<small>{{ r.position_zip }}/{{ r.total_zip }} · {{ r.doublons }} doublon(s)</small>{% endif %}
+      {% if r.ocr %}<small>OCR · {{ r.ocr }} page(s)</small>{% endif %}
+      {% if r.illisibles %}<small class="acc-warn">Sans texte lisible · page(s) {{ r.illisibles|join(', ') }}. Vérifiez l’original.</small>{% endif %}
       {% if r.erreur %}<small class="acc-warn">{{ r.erreur }}</small>{% endif %}</td>
     <td>{% if not active %}{{ 'Retiré' if r.etat=='retire' else 'Remplacé' }}
         {% elif r.extension!='zip' and r.statut=='termine' %}
@@ -107,5 +115,5 @@
     <a href="{{ url_for('accise.case_ai',case_id=case.id) }}">Assistant du dossier</a>
   </div>
 </section>
-<script src="{{ url_for('static',filename='accise.js') }}?v=2" defer></script>
+<script src="{{ url_for('static',filename='accise.js') }}?v=3" defer></script>
 {% endblock %}

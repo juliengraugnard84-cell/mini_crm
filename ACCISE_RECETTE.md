@@ -1,5 +1,11 @@
 # Synergy Accise · procès-verbal de recette locale
 
+## 28 décembre 2026 · parcours documentaire
+
+Les 16 essais documentaires locaux couvrent notamment le rejet intégral d’un lot, la reprise après interruption, les doublons, l’orientation d’une photo JPEG et l’alerte sur une page illisible d’un PDF mixte. Deux lectures en échec sont relancées une seule fois malgré un double envoi. La pièce déjà traitée reste inchangée. Aucun contrôle n’est validé automatiquement.
+
+La seconde tentative OCR est testée avec un premier résultat vide simulé. Le moteur Tesseract local avec le modèle français livré a également reconnu deux zones espacées sur une image synthétique. Le test ne mesure pas la précision sur les originaux des fournisseurs. Le moteur hébergé et sa capacité restent à qualifier.
+
 ## Décision du 22 décembre 2026
 
 Recette technique locale réussie sur données fictives. Les validations utilisateur et fiscale restent ouvertes. Aucune autorisation de production, de transmission ou de dépense.

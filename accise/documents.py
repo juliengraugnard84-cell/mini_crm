@@ -63,12 +63,19 @@ def workspace(crm,cur,case,**review):
     case_id = case['id']
     counts=progress(cur,case_id)
     cur.execute("""SELECT d.*,j.statut,j.erreur,j.total_zip,j.position_zip,j.doublons,
+        lecture.ocr,lecture.illisibles,
         EXISTS(SELECT 1 FROM accise_documents other
           LEFT JOIN accise_extractions ext ON ext.document_id=other.id
           WHERE other.dossier_id=d.dossier_id AND other.id<>d.id AND other.etat='actif'
             AND ((d.numero IS NOT NULL AND other.numero=d.numero) OR ext.empreinte=x.empreinte)) AS similaire
         FROM accise_documents d JOIN accise_jobs j ON j.document_id=d.id
         LEFT JOIN accise_extractions x ON x.document_id=d.id
+        LEFT JOIN LATERAL (
+            SELECT count(*) FILTER (WHERE p->>'methode'='ocr') AS ocr,
+                   array_agg((p->>'page')::int ORDER BY (p->>'page')::int)
+                       FILTER (WHERE btrim(coalesce(p->>'texte',''))='') AS illisibles
+            FROM jsonb_array_elements(x.pages) p
+        ) lecture ON TRUE
         WHERE d.dossier_id=%s ORDER BY d.id DESC""",(case_id,))
     rows=[dict(r) for r in cur.fetchall()]
     data,version = overview(cur,case)
@@ -140,17 +147,36 @@ def register_documents(bp,crm):
             raise ValueError('Choisissez entre 1 et 300 fichiers.')
         # Check the whole batch before writing any original.
         total=0
-        for f in uploads:
-            ext=intake.filename(f.filename)
-            data=f.read(intake.MAX_FILE+1)
-            total+=len(data)
-            if total>intake.MAX_FILE:
-                raise ValueError('Limite de 50 Mo par lot.')
-            intake.validate(data,ext)
+        for position,f in enumerate(uploads,1):
+            try:
+                ext=intake.filename(f.filename)
+                data=f.read(intake.MAX_FILE+1)
+                total+=len(data)
+                if total>intake.MAX_FILE:
+                    raise intake.InvalidFile('Limite de 50 Mo par lot.')
+                intake.validate(data,ext)
+            except intake.InvalidFile as exc:
+                # Flash messages are stored in the session. Keep filenames out.
+                raise ValueError(f'Fichier n° {position} sur {len(uploads)} · {exc} Aucun fichier importé.') from exc
             f.seek(0)
             del data
         added=sum(jobs.enqueue(crm,cur,case_id,actor,f.filename,f.read()) for f in uploads)
         return f'{added} fichier(s) reçu(s) · {len(uploads)-added} doublon(s) écarté(s).'
+
+    @bp.post('/<int:case_id>/documents/relancer')
+    @action
+    def retry_failed(cur,case_id,actor):
+        # Preserve the ZIP cursor, the original and every human decision.
+        cur.execute("""UPDATE accise_jobs j SET statut='attente',maj=now(),essais=0,erreur=NULL
+                       FROM accise_documents d
+                       WHERE d.id=j.document_id AND d.dossier_id=%s AND d.etat='actif'
+                         AND j.statut='erreur'
+                       RETURNING d.id,d.dossier_id""",(case_id,))
+        retried=cur.fetchall()
+        for doc in retried:
+            jobs.log(cur,dict(doc,auteur=actor),'Relancer',dict(statut='attente'),
+                     'Relance groupée des lectures en erreur',dict(statut='erreur'))
+        return f'{len(retried)} lecture(s) remise(s) en attente.'
 
     @bp.get('/<int:case_id>/documents/<int:key>')
     def document(case_id,key):
