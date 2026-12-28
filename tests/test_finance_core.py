@@ -7,10 +7,10 @@ from finance_core import money,positive,schedule,period,summarize,invoice_state,
 class FinanceCoreTests(unittest.TestCase):
     def test_schedule_and_parameterization(self):
         settings=dict(billing_offset=1,payment_offset=2,payment_day=5)
-        self.assertEqual(schedule(date(2026,9,30),settings),(date(2026,10,1),date(2026,11,5)))
-        self.assertEqual(schedule(date(2026,12,31),settings),(date(2027,1,1),date(2027,2,5)))
+        self.assertEqual(schedule(date(2026,9,30),settings),(date(2026,10,1),date(2026,11,1)))
+        self.assertEqual(schedule(date(2026,12,31),settings),(date(2027,1,1),date(2027,2,1)))
         settings.update(payment_day=15,payment_offset=3)
-        self.assertEqual(schedule('2026-09-10',settings)[1],date(2026,12,15))
+        self.assertEqual(schedule('2026-09-10',settings)[1],date(2026,12,1))
         self.assertEqual(schedule(None,settings),(None,None))
 
     def test_money(self):

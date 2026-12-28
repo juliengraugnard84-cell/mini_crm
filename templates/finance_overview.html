@@ -20,7 +20,7 @@
 </section>
 <section class="ca-summary" aria-labelledby="ca-shares">
     <header><div><h2 id="ca-shares">{{ 'Répartition des commissions' if admin else 'Mes commissions' }}</h2>
-    <p>Du {{ first.strftime('%d/%m/%Y') }} au {{ last.strftime('%d/%m/%Y') }} · Montants HT{% if billing_links %} · Cliquez sur le montant à facturer pour préparer la facture.{% endif %}</p></div></header>
+    <p>Du {{ first.strftime('%d/%m/%y') }} au {{ last.strftime('%d/%m/%y') }} · Montants HT{% if billing_links %} · Cliquez sur le montant à facturer pour préparer la facture.{% endif %}</p></div></header>
     <div class="ca-scroll" tabindex="0" role="region" aria-label="Commissions par personne">
         <table>
             <thead><tr><th scope="col">Bénéficiaire</th><th scope="col">Part personnelle</th>{% if admin %}<th scope="col">Part équipe</th>{% endif %}<th scope="col">Ajustements</th><th scope="col">Commission nette</th><th scope="col">Encaissé</th><th scope="col">À facturer</th></tr></thead>

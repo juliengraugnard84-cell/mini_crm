@@ -5,17 +5,20 @@ from xml.sax.saxutils import escape
 from zipfile import ZipFile, ZIP_DEFLATED
 from pathlib import Path
 
-from finance_core import summarize
+from finance_core import finance_date, summarize
 
 
-def pdf_document(title, subtitle, headers, rows, notes=(), landscape=False, logo=None):
+ALEO_LOGO = str(Path(__file__).parent / 'static' / 'branding' / 'aleo-conseils-logo.png')
+
+
+def pdf_document(title, subtitle, headers, rows, notes=(), landscape=False, logo=ALEO_LOGO, brand='Aléo Conseils'):
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import A4, landscape as rotate
     from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
     from reportlab.platypus import SimpleDocTemplate, Paragraph, Table, TableStyle, Spacer, Image
     stream = BytesIO()
     doc = SimpleDocTemplate(stream,pagesize=rotate(A4) if landscape else A4,
-        leftMargin=30,rightMargin=30,topMargin=30,bottomMargin=36,title=title,author='Synergy Group')
+        leftMargin=30,rightMargin=30,topMargin=30,bottomMargin=36,title=title,author=brand)
     styles = getSampleStyleSheet()
     styles.add(ParagraphStyle(name='Cell',fontSize=8,leading=11,wordWrap='CJK'))
     def p(value,style='Cell'):
@@ -41,25 +44,25 @@ def pdf_document(title, subtitle, headers, rows, notes=(), landscape=False, logo
     story += [table,Spacer(1,14)] + [p(note) for note in notes]
     def footer(canvas,document):
         canvas.setFont('Helvetica',8)
-        canvas.drawString(30,18,'Synergy Group')
+        canvas.drawString(30,18,brand)
         canvas.drawRightString(doc.pagesize[0]-30,18,f'Page {document.page}')
     doc.build(story,onFirstPage=footer,onLaterPages=footer)
     stream.seek(0)
     return stream
 
 
-def invoice_pdf(invoice,lines,logo=None):
+def invoice_pdf(invoice,lines,logo=ALEO_LOGO):
     issuer,recipient=invoice['issuer'],invoice['recipient']
     title=('AVOIR' if invoice['kind']=='credit' else 'FACTURE')+' '+(invoice['number'] or 'BROUILLON — NON ÉMISE')
     def address(party):
         return '\n'.join(str(party.get(f) or '') for f in ('company','name','legal_form','address','postal_code','city','siren','siret','vat_number','email','phone'))
-    subtitle=f'Émetteur :\n{address(issuer)}\n\nDestinataire :\n{address(recipient)}\n\nÉmission : {invoice["issued_on"]} · Échéance : {invoice["due_on"]} · Période : {invoice["period"]}'
-    rows=[(l['label'],l['snapshot'].get('signed_on',''),l['snapshot'].get('ca',''),f'{l["amount"]:.2f} €') for l in lines]
+    subtitle=f'Émetteur :\n{address(issuer)}\n\nDestinataire :\n{address(recipient)}\n\nÉmission : {finance_date(invoice["issued_on"])} · Échéance : {finance_date(invoice["due_on"])} · Période : {invoice["period"]}'
+    rows=[(l['label'],finance_date(l['snapshot'].get('signed_on','')),l['snapshot'].get('ca',''),f'{l["amount"]:.2f} €') for l in lines]
     notes=[f'Total HT : {invoice["net"]:.2f} €',f'TVA {invoice["vat_rate"]} % : {invoice["tax"]:.2f} €',
            f'Total TTC : {invoice["total"]:.2f} €',f'IBAN : {issuer.get("iban","")} · BIC : {issuer.get("bic","")}',
            issuer.get('vat_regime',''),issuer.get('legal_notes','')]
     if issuer.get('accise_private'):
-        return pdf_document(title,subtitle,['Prestation','Montant HT'],[(r[0],r[-1]) for r in rows],notes,logo=logo)
+        return pdf_document(title,subtitle,['Prestation','Montant HT'],[(r[0],r[-1]) for r in rows],notes,logo=None,brand='Synergy Group')
     return pdf_document(title,subtitle,['Prestation / client','Signature','CA ALEO HT','Commission HT'],rows,notes,logo=logo)
 
 
@@ -87,24 +90,32 @@ def spreadsheet(headers,rows):
     return stream
 
 
-def report(rows,fmt,filters):
+def team_notes(rows):
+    from finance_billing import team_recap
+    recap = team_recap(rows)
+    return ['Commissions par commercial'] + [
+        line[0] + ' · ' + ' · '.join(f'{label} {amount}' for label, amount in zip(recap['headers'][1:], line[1:]))
+        for line in recap['lines']
+    ] + ['   /   '.join(f'{key} {value}' for key, value in recap['labels'])]
+
+
+def report(rows,fmt,filters,*,global_team=False):
     headers=['Client','Commercial','Bénéficiaire','Rémunération','Signature','Fournisseur','Partenaire','Énergie',
              'CA ALEO','Commission HT','Décommission','Contestée','Régularisation','Encaissé HT','Solde HT','À facturer HT','Facturation prévue','Paiement prévu']
     fields=['client_name','commercial','beneficiary','category_label','signed_on','supplier_name','partner','energy_type',
             'ca','amount','clawback','disputed','regularization','received','remaining','to_invoice','billing_on','payable_on']
     if fmt=='xlsx':
-        return spreadsheet(headers,[[r.get(f) for f in fields] for r in rows])
+        return spreadsheet(headers,[[finance_date(r.get(f)) if f.endswith('_on') else r.get(f) for f in fields] for r in rows])
     totals=summarize(rows)
-    values=[(r['client_name'],r['category_label'],r['amount'],r['clawback'],r['received'],r['remaining'],r['payable_on']) for r in rows]
-    return pdf_document('Synergy Group — Synthèse financière',
-        'Filtres : '+', '.join(f'{k}={v}' for k,v in filters.items())+'\nCA ALEO dédupliqué : '+str(totals['ca'])+' €',
-        ['Client','Rémunération','Brut HT','Décommission','Encaissé HT','Solde HT','Paiement prévu'],values,
+    values=[(r.get('commercial') or '—',r['client_name'],r['category_label'],r['amount'],r['clawback'],r['received'],r['remaining'],finance_date(r['payable_on'])) for r in rows]
+    return pdf_document('Aléo Conseils — Synthèse financière',
+        'Filtres : '+', '.join(f'{k}={finance_date(v) if k in ("start", "end") else v}' for k,v in filters.items())+'\nCA ALEO dédupliqué : '+str(totals['ca'])+' €',
+        ['Commercial','Client','Rémunération','Brut HT','Décommission','Encaissé HT','Solde HT','Paiement prévu'],values,
         [f'Commissions nettes : {totals["net"]} € · reste à facturer : {totals["to_invoice"]} €',
-         'Le CA ALEO est dédupliqué par revenu dans les totaux ; les lignes distinguent les bénéficiaires.'],landscape=True,
-         logo=str(Path(__file__).parent/'static'/'branding'/'synergygroup-logo.png'))
+         'Le CA Aléo est compté une seule fois par revenu.'] + (team_notes(rows) if global_team else []),landscape=True)
 
 
-def billing_report(rows,fmt,filters):
+def billing_report(rows,fmt,filters,*,global_team=False):
     """Use exactly the dashboard model; never issue or mark commissions as invoiced."""
     selected=[r for r in rows if r['to_invoice']>0]
     selected.sort(key=lambda r:(r['beneficiary'],r['category'],r['revenue_id']))
@@ -113,20 +124,19 @@ def billing_report(rows,fmt,filters):
     fields=['beneficiary','category_label','client_name','signed_on','supplier_name','partner','ca','amount',
             'clawback','regularization','received','to_invoice','billing_on','payable_on']
     if fmt=='xlsx':
-        return spreadsheet(headers,[[r.get(f) for f in fields] for r in selected])
-    values=[(r['beneficiary']+' — '+r['category_label'],
+        return spreadsheet(headers,[[finance_date(r.get(f)) if f.endswith('_on') else r.get(f) for f in fields] for r in selected])
+    values=[(r['beneficiary']+' — '+r['category_label'],r.get('commercial') or '—',
              r['client_name']+'\n'+str(r.get('supplier_name') or '')+' / '+str(r.get('partner') or ''),
-             r['signed_on'],f"{r['ca']:.2f} €",f"{r['clawback']:.2f} €",f"{r['to_invoice']:.2f} €") for r in selected]
+             finance_date(r['signed_on']),f"{r['ca']:.2f} €",f"{r['clawback']:.2f} €",f"{r['to_invoice']:.2f} €") for r in selected]
     total=sum((r['to_invoice'] for r in selected),Decimal(0))
     return pdf_document('Appel à facturation — ALEO',
-        'Période : '+str(filters.get('start') or filters.get('year') or '')+
-        (' à '+str(filters['end']) if filters.get('end') else '')+
+        'Période : '+str(finance_date(filters.get('start')) or filters.get('year') or '')+
+        (' à '+str(finance_date(filters['end'])) if filters.get('end') else '')+
         (' · mois '+str(filters['month']) if filters.get('month') else '')+
         '\nÉmetteur(s) : '+(', '.join(sorted({r['beneficiary'] for r in selected})) or 'Aucune ligne à facturer')+
         '\nDate de référence : '+{'accounting':'date du CA','signature':'signature du contrat','billing':'facturation prévue','payment':'paiement prévu'}.get(filters.get('basis','accounting'),'date du CA'),
-        ['Émetteur / rémunération','Client','Signature','CA ALEO HT','Décommission HT','À facturer HT'],values,
+        ['Émetteur / rémunération','Commercial','Client','Signature','CA ALEO HT','Décommission HT','À facturer HT'],values,
         [f'Total restant à facturer : {total:.2f} € HT.',
          'Le reste à facturer déduit les montants déjà réservés ou facturés, dont les acomptes. Les décommissions confirmées et régularisations sont prises en compte.',
          'Le CA ALEO peut apparaître pour plusieurs bénéficiaires : ne pas additionner ces doublons.',
-         'Document préparatoire. Ne vaut ni facture, ni preuve de paiement.'],landscape=True,
-        logo=str(Path(__file__).parent/'static'/'branding'/'synergygroup-logo.png'))
+         'Document préparatoire. Ne vaut ni facture, ni preuve de paiement.'] + (team_notes(selected) if global_team else []),landscape=True)

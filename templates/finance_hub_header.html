@@ -29,7 +29,7 @@
 <p id="finance-filter-notice" class="small text-muted mt-3 mb-0" hidden>Filtres modifiés : cliquez sur Afficher pour mettre à jour le tableau et les exports.</p></form>
 {% if active_filters or preparing or request.args.get("beneficiary") or request.args.get("month") or selected_basis!="accounting" %}
 <div class="finance-context">
-    <span><strong>{{ selected_person }}</strong> · {{ first.strftime('%d/%m/%Y') }} au {{ last.strftime('%d/%m/%Y') }} · {{ {'accounting':'Date du CA','signature':'Date de signature','billing':'Facturation prévue','payment':'Paiement prévu'}[selected_basis] }}</span>
+    <span><strong>{{ selected_person }}</strong> · {{ first.strftime('%d/%m/%y') }} au {{ last.strftime('%d/%m/%y') }} · {{ {'accounting':'Date du CA','signature':'Date de signature','billing':'Facturation prévue','payment':'Paiement prévu'}[selected_basis] }}</span>
     {% if active_filters %}<span class="small">Filtres : {{ active_filters|join(', ') }}</span>{% endif %}
     <a href="{{ url_for('finance.home',year=first.year) }}">Toute l’année</a>
 </div>

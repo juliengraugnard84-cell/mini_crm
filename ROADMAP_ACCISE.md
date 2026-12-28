@@ -73,3 +73,4 @@
 ## Contrôle de séparation avec Finance · 28 décembre 2026
 
 - [x] [Relevé de facturation des commerciaux](FACTURATION_RECETTE.md) limité aux commissions clients de Finance. Aucune reprise de données Accise.
+- [x] PDF Aléo Conseils, échéances au 1er et récapitulatif d’équipe avec la part admin de Finance, sans exposition dans les relevés individuels.

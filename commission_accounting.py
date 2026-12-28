@@ -4,6 +4,7 @@ from io import BytesIO
 from xml.sax.saxutils import escape
 
 from commissions import commission_summary
+from finance_exports import ALEO_LOGO
 
 MONTHS = ('Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet',
           'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre')
@@ -19,7 +20,7 @@ def accounting_pdf(rows, year, month=None, admin=False, scope='Tous les commerci
     period = f'{MONTHS[month - 1]} {year}' if month else f'Exercice {year} - janvier à décembre'
     stream = BytesIO()
     doc = SimpleDocTemplate(stream, pagesize=A4, leftMargin=30, rightMargin=30,
-                            topMargin=30, bottomMargin=38, title=f'Commissions - {period}', author='Aléo Conseils')
+                            topMargin=62, bottomMargin=38, title=f'Commissions - {period}', author='Aléo Conseils')
     styles = getSampleStyleSheet()
     styles.add(ParagraphStyle(name='AccountingCell', fontSize=8, leading=11))
     styles.add(ParagraphStyle(name='AccountingMoney', parent=styles['AccountingCell'], alignment=2))
@@ -72,8 +73,9 @@ def accounting_pdf(rows, year, month=None, admin=False, scope='Tous les commerci
     story += [Spacer(1, 12), p('Document récapitulatif destiné à la comptabilité. Ne vaut ni facture ni preuve de règlement.')]
 
     def footer(canvas, document):
+        canvas.drawImage(ALEO_LOGO, 30, A4[1]-58, width=124, height=48, preserveAspectRatio=True)
         canvas.setFont('Helvetica', 8)
-        canvas.drawString(30, 20, f'Aléo Conseils | Édité le {date.today():%d/%m/%Y}')
+        canvas.drawString(30, 20, f'Aléo Conseils | Édité le {date.today():%d/%m/%y}')
         canvas.drawRightString(A4[0] - 30, 20, f'Page {document.page}')
 
     doc.build(story, onFirstPage=footer, onLaterPages=footer)

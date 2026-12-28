@@ -2,7 +2,9 @@
 
 ## 28 décembre 2026 · Facturation des commerciaux
 
-Dans CA et facturation, le bouton Facturation ouvre le relevé mensuel administrateur. Les trois sélections pilotent le détail et le PDF Synergy Group. Le mois de production correspond aux signatures de deux mois plus tôt. Le bouton Créer une facture conserve le parcours de saisie existant. Aucun changement de schéma ni de l’échéancier prévisionnel. Voir la [recette locale](FACTURATION_RECETTE.md).
+Paiement prévu le 1er du mois. Les dates s’affichent au format jj/mm/aa. Les relevés d’équipe associent chaque dossier à son commercial et détaillent les commissions individuelles avant les trois totaux de CA. La part admin reste réservée au relevé global de l’administrateur.
+
+Dans CA et facturation, le bouton Facturation ouvre le relevé mensuel administrateur. Les trois sélections pilotent le détail et le PDF Aléo Conseils. Le mois de production correspond aux signatures de deux mois plus tôt. Le bouton Créer une facture conserve le parcours de saisie existant. Aucun changement de schéma. Voir la [recette locale](FACTURATION_RECETTE.md).
 
 ## 22 décembre 2026 · Synergy Accise · phase 8 locale
 

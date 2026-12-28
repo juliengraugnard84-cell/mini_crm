@@ -17,7 +17,7 @@
   </form>
   <header>
     <div><h1>Facturation · {{ sheet.label }}</h1>
-      <strong>{{ sheet.scope }}</strong> · Production {{ sheet.production }}</div>
+      <strong>{{ sheet.scope }}</strong> · Production {{ sheet.production }}<br><strong>{{ sheet.payment }}</strong></div>
     <a class="btn btn-primary" href="{{ url_for('finance.billing', beneficiary=sheet.uid, month=sheet.month.month, year=sheet.month.year, format='pdf', version=sheet.version) }}">Exporter en PDF</a>
   </header>
   <dl>{% for label, amount in sheet.metrics %}<div><dt>{{ label }}</dt><dd>{{ amount }}</dd></div>{% endfor %}</dl>
@@ -36,7 +36,18 @@
     </table>
   </div>
   {% else %}<p>Aucun montant à facturer pour cette période.</p>{% endfor %}
+  {% if sheet.recap and sheet.recap.lines %}
+  <h2>Commissions par commercial</h2>
+  <div class="billing-detail"><table aria-label="Commissions par commercial">
+    <thead><tr>{% for label in sheet.recap.headers %}<th scope="col">{{ label }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for line in sheet.recap.lines %}<tr>{% for value in line %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
   <footer>Total général HT <strong>{{ sheet.total }}</strong></footer>
+  {% if sheet.recap %}
+  <h2>Équipe · CA et commissions avant ajustements</h2>
+  <dl>{% for label, amount in sheet.recap.labels %}<div><dt>{{ label }}</dt><dd>{{ amount }}</dd></div>{% endfor %}</dl>
+  {% endif %}
   <a href="{{ url_for('finance.home') }}">Retour au chiffre d’affaires</a>
 </section>
 {% endblock %}

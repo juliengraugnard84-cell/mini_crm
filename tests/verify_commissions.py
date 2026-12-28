@@ -76,7 +76,7 @@ try:
         crm.session['user'] = dict(id=1, role='commercial', username='Alice')
         with patch.object(crm, 'get_db', return_value=conn), patch.object(crm, 'render_template', side_effect=render):
             html = crm.commission_statements()
-            assert '195.00 EUR' in html and '17/11/2026' in html and '05/01/2027' in html
+            assert '195.00 EUR' in html and '17/11/26' in html and '01/01/27' in html
             assert 'Fournisseur test' in html and 'Gaz' in html and 'Bob' not in html
     with crm.app.test_request_context('/admin/commissions/revenus/1/reglement', method='POST', data={
             'payment_status': 'paid', 'invoiced_on': '2020-01-01', 'paid_on': '2020-01-02',

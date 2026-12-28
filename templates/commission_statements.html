@@ -84,14 +84,14 @@
     <div class="statement-table-scroll" tabindex="0" role="region" aria-label="Dossiers de {{ group.name }}"><table class="statement-table">
         <thead><tr><th>Dossier</th><th>Signature</th><th>Payable dès</th><th>Partenaire</th><th>Énergie</th><th>Fournisseur signé</th><th>CA prestataire</th><th>CA net</th><th>Commission</th><th>Suivi du règlement</th></tr></thead>
         <tbody>{% for row in group.rows %}<tr>
-            <td>{{ row.dossier }}</td><td>{{ row.signed_on.strftime('%d/%m/%Y') }}</td><td>{{ row.payable_on.strftime('%d/%m/%Y') }}</td>
+            <td>{{ row.dossier }}</td><td>{{ row.signed_on.strftime('%d/%m/%y') }}</td><td>{{ row.payable_on.strftime('%d/%m/%y') }}</td>
             <td>{{ row.partner }}</td><td>{{ row.energy }}</td><td>{{ row.supplier }}</td>
             <td>{{ ('%.2f'|format(row.gross) + ' EUR') if row.gross is not none else 'Non renseigné' }}</td>
             <td>{{ '%.2f'|format(row.net) }} EUR</td><td>{{ ('%.2f'|format(row.commission) + ' EUR') if row.commission is not none else 'Non calculée' }}</td>
             <td class="statement-payment">
                 <strong>{{ row.payment_label }}</strong>
-                {% if row.invoiced_on %}<div>Facture : {{ row.invoiced_on.strftime('%d/%m/%Y') }}</div>{% endif %}
-                {% if row.paid_on %}<div>Règlement : {{ row.paid_on.strftime('%d/%m/%Y') }}</div>{% endif %}
+                {% if row.invoiced_on %}<div>Facture : {{ row.invoiced_on.strftime('%d/%m/%y') }}</div>{% endif %}
+                {% if row.paid_on %}<div>Règlement : {{ row.paid_on.strftime('%d/%m/%y') }}</div>{% endif %}
                 {% if current_user.role == 'admin' and row.commission is not none %}
                 <details><summary>Modifier le suivi</summary>
                     <form method="post" action="{{ url_for('update_commission_payment', revenue_id=row.id) }}">

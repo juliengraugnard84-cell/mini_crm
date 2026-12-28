@@ -8,7 +8,12 @@ from functools import wraps
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, session, url_for, send_file
 from psycopg2.extras import Json
 
-from finance_core import money, positive, schedule, period, summarize, invoice_state, CATEGORIES, ADJUSTMENTS, monthly_overview
+from finance_core import finance_date, money, positive, schedule, period, summarize, invoice_state, CATEGORIES, ADJUSTMENTS, monthly_overview
+
+
+def payment_month(value):
+    # Accept both the month picker and dates submitted by older forms.
+    return date.fromisoformat(value + '-01' if len(value) == 7 else value).replace(day=1)
 
 
 def encoded(value):
@@ -43,11 +48,10 @@ def load_rows(cur, user, args, settings, *, billing_sheet=False):
     start, end = period(args)
     basis=date_basis(args)
     if basis in ('payment','billing'):
-        column='payable_on' if basis=='payment' else 'billing_on'
         offset=settings['payment_offset'] if basis=='payment' else settings['billing_offset']
-        day=settings['payment_day'] if basis=='payment' else 1
-        where=[f"COALESCE(c.{column}, (date_trunc('month',r.signed_on)+make_interval(months => %s,days => %s))::date) BETWEEN %s AND %s"]
-        params=[offset,day-1,start,end]
+        override = "date_trunc('month',c.payable_on)::date" if basis=='payment' else 'c.billing_on'
+        where=[f"COALESCE({override}, (date_trunc('month',r.signed_on)+make_interval(months => %s))::date) BETWEEN %s AND %s"]
+        params=[offset,start,end]
     else:
         where, params = [('r.date' if basis=='accounting' else 'r.signed_on')+' BETWEEN %s AND %s'], [start, end]
     if user['role'] != 'admin':
@@ -76,11 +80,13 @@ def load_rows(cur, user, args, settings, *, billing_sheet=False):
                          JOIN finance_invoices bi ON bi.id=bl.invoice_id
                          WHERE bl.entry_id=e.id AND bi.status<>'cancelled'
                          AND (bi.status='draft' OR bi.kind IN ('standard','balance')))"""])
-        extra = 'r.commission_rate,'
+        extra = """r.commission_rate,
+                   (SELECT a.amount FROM finance_entries a
+                    WHERE a.revenue_id=e.revenue_id AND a.category='team') AS team_amount,"""
     cur.execute('''SELECT ''' + extra + '''e.*,r.commercial,r.signed_on,r.date,r.supplier_name,r.energy_type,
         r.montant::numeric AS ca,COALESCE(cl.name,r.dossier) AS client_name,
         COALESCE(c.partner,r.revenue_source) AS partner,c.reference,c.starts_on,c.ends_on,
-        c.billing_on,c.payable_on,c.comments,u.username AS beneficiary
+        c.billing_on,date_trunc('month',c.payable_on)::date AS payable_on,c.comments,u.username AS beneficiary
         FROM finance_entries e JOIN revenus r ON r.id=e.revenue_id
         JOIN users u ON u.id=e.user_id LEFT JOIN crm_clients cl ON cl.id=r.client_id
         LEFT JOIN finance_contracts c ON c.revenue_id=r.id WHERE ''' + ' AND '.join(where) + ' ORDER BY r.date,e.id', params)
@@ -111,8 +117,7 @@ def load_rows(cur, user, args, settings, *, billing_sheet=False):
         inv = invoiced.get(row['id'], {})
         legacy = row['legacy_status']
         billed = money(inv.get('billed', row['amount'] if legacy in ('invoiced', 'paid') else 0))
-        if billing_sheet:
-            row['billed'] = billed
+        row['billed'] = billed
         received = money(inv.get('received', row['amount'] if legacy == 'paid' else 0))
         net = row['amount'] - row['clawback'] + row['regularization']
         row.update(received=received, remaining=net-received, to_invoice=max(Decimal(0), net-billed))
@@ -126,6 +131,7 @@ def load_rows(cur, user, args, settings, *, billing_sheet=False):
 
 
 def register_finance(crm):
+    crm.app.add_template_filter(finance_date, 'finance_date')
     bp = Blueprint('finance', __name__, url_prefix='/finance')
 
     def guarded(admin=False):
@@ -295,7 +301,9 @@ def register_finance(crm):
             cur.execute(f'UPDATE revenus SET {column}=%s WHERE id=%s',(amount,row['revenue_id']))
             fields = ('partner','reference','starts_on','ends_on','billing_on','payable_on','comments')
             values = [request.form.get(f) or None for f in fields]
-            for idx in (2,3,4,5):
+            if values[5]:
+                values[5] = payment_month(values[5])
+            for idx in (2,3,4):
                 values[idx] = date.fromisoformat(values[idx]) if values[idx] else None
             if values[2] and values[3] and values[3]<values[2]:
                 raise ValueError('La fin du contrat précède son début.')
@@ -383,12 +391,12 @@ def register_finance(crm):
                 cur.execute('''INSERT INTO finance_profiles(user_id,details,prefix) VALUES(%s,%s,%s)
                     ON CONFLICT(user_id) DO UPDATE SET details=excluded.details,prefix=excluded.prefix''',(uid,encoded(details),prefix))
                 if user['role']=='admin':
-                    billing, payment, day = (int(request.form.get(f, default)) for f,default in [('billing_offset',1),('payment_offset',2),('payment_day',5)])
-                    if not 0<=billing<=payment<=24 or not 1<=day<=28:
-                        raise ValueError('Échéancier invalide : facturation avant paiement, jour de 1 à 28.')
+                    billing, payment = (int(request.form.get(f, default)) for f,default in [('billing_offset',1),('payment_offset',2)])
+                    if not 0<=billing<=payment<=24:
+                        raise ValueError('Échéancier invalide : facturation avant paiement.')
                     recipient = {f:request.form.get('recipient_'+f,'').strip() for f in ('company','address','postal_code','city','siret','vat_number')}
-                    cur.execute('UPDATE finance_settings SET billing_offset=%s,payment_offset=%s,payment_day=%s,recipient=%s WHERE id=1',
-                                (billing,payment,day,encoded(recipient)))
+                    cur.execute('UPDATE finance_settings SET billing_offset=%s,payment_offset=%s,payment_day=1,recipient=%s WHERE id=1',
+                                (billing,payment,encoded(recipient)))
                 conn.commit()
                 flash('Paramètres enregistrés. Les factures existantes conservent leurs coordonnées.', 'success')
             cur.execute('SELECT * FROM finance_profiles WHERE user_id=%s',(uid,))
@@ -410,7 +418,7 @@ def register_finance(crm):
         if kind not in ('standard','deposit','balance'):
             raise ValueError('Type de facture invalide.')
         issued = date.fromisoformat(request.form['issued_on'])
-        due = date.fromisoformat(request.form['due_on'])
+        due = payment_month(request.form['due_on'])
         if due < issued:
             raise ValueError('Échéance antérieure à la facture.')
         with conn.cursor() as cur:
@@ -586,7 +594,9 @@ def register_finance(crm):
         if request.args.get('document','') not in ('','billing'):
             abort(400)
         builder=billing_report if billing else report
-        response = send_file(builder(rows,fmt,dict(request.args)),as_attachment=True,download_name=('appel-facturation' if billing else 'synergy-finances')+'.'+fmt,
+        global_team = session['user']['role'] == 'admin' and request.args.get('view') != 'mine' and not any(
+            request.args.get(key) for key in ('beneficiary', 'commercial', 'category'))
+        response = send_file(builder(rows,fmt,dict(request.args),global_team=global_team),as_attachment=True,download_name=('appel-facturation' if billing else 'aleo-finances' if fmt=='pdf' else 'synergy-finances')+'.'+fmt,
             mimetype='application/pdf' if fmt=='pdf' else 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
         response.headers['Cache-Control']='private, no-store'
         return response

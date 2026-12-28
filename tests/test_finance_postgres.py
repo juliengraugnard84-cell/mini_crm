@@ -97,6 +97,30 @@ class FinancePostgresTests(unittest.TestCase):
             cur.execute(query,params)
             return cur.fetchone()[0]
 
+    def test_team_pdf_names_next_to_clients(self):
+        from io import BytesIO
+        from pypdf import PdfReader
+        for suffix in ('', '&document=billing'):
+            response = self.client.get('/finance/export/pdf?year=2026' + suffix)
+            pdf = PdfReader(BytesIO(response.data))
+            content = ' '.join(' '.join(p.extract_text() for p in pdf.pages).split())
+            self.assertNotIn('Synergy Group', content)
+            self.assertEqual(pdf.metadata.author, 'Aléo Conseils')
+            self.assertIn('Commercial Client', content)
+            self.assertIn('CA admin 65,00', content)
+            self.assertIn('10/09/26' if suffix else '01/11/26', content)
+            self.assertEqual(content.count('Julien Client test'), 2)
+
+    def test_payment_first_day_in_forecast_and_filters(self):
+        with self.conn.cursor() as cur:
+            cur.execute("INSERT INTO finance_contracts(revenue_id,payable_on) VALUES(1,'2026-11-25')")
+            cur.execute("SELECT * FROM finance_settings WHERE id=1")
+            settings = dict(cur.fetchone())
+            args = dict(basis='payment', start='2026-11-01', end='2026-11-01', category='clients')
+            rows = load_rows(cur, dict(role='admin', id=1), args, settings)
+            self.assertEqual([row['payable_on'] for row in rows], [date(2026, 11, 1)])
+            self.assertEqual(self.scalar('SELECT payable_on FROM finance_contracts'), date(2026, 11, 25))
+
     def test_billing_calendar_and_access(self):
         path = '/finance/facturation'
         page = self.client.get(path).get_data(as_text=True)
@@ -144,15 +168,22 @@ class FinancePostgresTests(unittest.TestCase):
         link = unescape(re.search(r'href="([^"]+)">Exporter en PDF', page)[1])
         pdf = self.client.get(link)
         self.assertEqual(pdf.mimetype, 'application/pdf')
-        content = ' '.join(p.extract_text() for p in PdfReader(BytesIO(pdf.data)).pages)
-        for value in ('Équipe globale','Novembre 2026','Septembre 2026','REF-123','30,00 %',
+        reader = PdfReader(BytesIO(pdf.data))
+        self.assertEqual(reader.metadata.author, 'Aléo Conseils')
+        content = ' '.join(p.extract_text() for p in reader.pages)
+        self.assertNotIn('Synergy Group', content)
+        for value in ('Équipe globale','Novembre 2026','Septembre 2026','Paiement prévu le 01/11/26','REF-123','30,00 %',
+                      'Commissions par commercial','CA Aléo','CA commerciaux','CA admin','75,00',
                       'Second dossier','750,00','215,00','-25,00','5,00','175,00','195,00'):
             self.assertIn(value, page)
             self.assertIn(value, content)
         personal = self.client.get(path + '&beneficiary=2').get_data(as_text=True)
+        self.assertNotIn('CA admin', personal)
+        self.assertNotIn('CA admin', PdfReader(BytesIO(self.client.get(path + '&beneficiary=2&format=pdf').data)).pages[0].extract_text())
         self.assertNotIn('Second dossier', personal)
         self.assertIn('175,00', personal)
         self.create('deposit', deposit_amount='50')
+        self.assertEqual(self.scalar('SELECT due_on FROM finance_invoices WHERE id=1'), date(2026, 11, 1))
         self.assertEqual(self.client.get(link).status_code, 409)
         self.assertNotIn(b'REF-123', self.client.get(path).data)
         self.post('/invoices/1/issue')

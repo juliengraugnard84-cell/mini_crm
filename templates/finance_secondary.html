@@ -2,7 +2,7 @@
     <summary class="fw-semibold">Factures et règlements · {{ invoices|length }} facture(s)</summary>
     <p class="text-muted mt-3">Factures émises sur la période et pour le bénéficiaire choisis, montants TTC. Les filtres de dossiers s’appliquent au tableau des commissions ci-dessus.</p>
     <div class="table-responsive"><table class="table"><thead><tr><th>Numéro</th><th>Émetteur</th><th>Émission</th><th>Échéance</th><th>Total TTC</th><th>Réglé TTC</th><th>Solde TTC</th><th>Statut</th></tr></thead>
-    <tbody>{% for i in invoices %}<tr><td><a href="{{ url_for('finance.invoice',invoice_id=i.id) }}">{{ i.number or 'Brouillon #'~i.id }}</a></td><td>{{ i.username }}</td><td>{{ i.issued_on }}</td><td>{{ i.due_on }}</td><td>{{ i.total }}</td><td>{{ i.paid }}</td><td>{{ i.balance }}</td><td>{{ i.label }}</td></tr>{% else %}<tr><td colspan="8">Aucune facture sur cette période.</td></tr>{% endfor %}</tbody></table></div>
+    <tbody>{% for i in invoices %}<tr><td><a href="{{ url_for('finance.invoice',invoice_id=i.id) }}">{{ i.number or 'Brouillon #'~i.id }}</a></td><td>{{ i.username }}</td><td>{{ i.issued_on|finance_date }}</td><td>{{ i.due_on|finance_date }}</td><td>{{ i.total }}</td><td>{{ i.paid }}</td><td>{{ i.balance }}</td><td>{{ i.label }}</td></tr>{% else %}<tr><td colspan="8">Aucune facture sur cette période.</td></tr>{% endfor %}</tbody></table></div>
     <p class="small mb-0">Ouvrez une facture pour la télécharger, l’émettre, enregistrer un règlement ou préparer un avoir.</p>
 </details>
 <details class="card card-body mb-3" id="decommissions">

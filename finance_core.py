@@ -10,6 +10,16 @@ ADJUSTMENTS = {'announced': 'Annoncée', 'disputed': 'Contestée', 'confirmed': 
                'cancelled': 'Annulée', 'refunded': 'Remboursée', 'regularized': 'Régularisée'}
 
 
+def finance_date(value):
+    """Format database dates and ISO dates in immutable invoice snapshots."""
+    if isinstance(value, str) and len(value) == 10:
+        try:
+            value = date.fromisoformat(value)
+        except ValueError:
+            return value
+    return value.strftime('%d/%m/%y') if isinstance(value, date) else value
+
+
 def money(value):
     try:
         value = Decimal(str(value).replace(' ', '').replace(',', '.'))
@@ -39,7 +49,7 @@ def schedule(signed, settings):
     if isinstance(signed, str):
         signed = date.fromisoformat(signed[:10])
     return (shifted(signed, settings['billing_offset']),
-            shifted(signed, settings['payment_offset'], settings['payment_day']))
+            shifted(signed, settings['payment_offset']))
 
 
 def period(args):

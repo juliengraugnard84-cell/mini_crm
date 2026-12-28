@@ -8,6 +8,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 import re
 
 from commissions import commission_values
+from finance_exports import ALEO_LOGO
 
 ENERGIES = {'electricite': 'Électricité', 'gaz': 'Gaz', 'electricite_gaz': 'Électricité et gaz'}
 PARTNERS = {'ade': 'ADE', 'direct': 'Fournisseur en direct'}
@@ -36,10 +37,10 @@ def parse_payment(form):
     return status, invoiced, paid
 
 
-def payment_date(signed_on, month_offset=2, day=5):
+def payment_date(signed_on, month_offset=2):
     # November -> January, according to the agreed business rule.
     month_index = signed_on.year * 12 + signed_on.month - 1 + month_offset
-    return date(month_index // 12, month_index % 12 + 1, day)
+    return date(month_index // 12, month_index % 12 + 1, 1)
 
 
 def build_statement(rows, mode, month, scope, end_month=None):
@@ -115,7 +116,7 @@ def build_statement(rows, mode, month, scope, end_month=None):
 
 
 def statement_notes(statement):
-    notes = ['Paiement prévisionnel le 5 du deuxième mois suivant la signature (novembre -> 5 janvier).',
+    notes = ['Paiement prévisionnel le 1er du deuxième mois suivant la signature (novembre -> 1er janvier).',
              'CA prestataire = somme initiale avant retenue ; CA net = après retenue ; commission = montant du commercial.',
              "Relevé justificatif à joindre à la facture. Il ne constate pas un paiement effectué."]
     if statement['missing_signature']:
@@ -132,7 +133,7 @@ HEADERS = ['Dossier', 'Signature', 'Payable dès', 'Partenaire', 'Énergie', 'Fo
 
 
 def detail_values(row):
-    return [row['dossier'], row['signed_on'].strftime('%d/%m/%Y'), row['payable_on'].strftime('%d/%m/%Y'),
+    return [row['dossier'], row['signed_on'].strftime('%d/%m/%y'), row['payable_on'].strftime('%d/%m/%y'),
             row['partner'], row['energy'], row['supplier'], row['gross'], row['net'], row['commission']]
 
 
@@ -146,7 +147,7 @@ def pdf_statement(statement):
     styles.add(ParagraphStyle(name='CellSmall', fontName='Helvetica', fontSize=8, leading=11))
     styles.add(ParagraphStyle(name='HeadSmall', fontName='Helvetica-Bold', fontSize=8, leading=11, textColor=colors.white))
     doc = SimpleDocTemplate(stream, pagesize=landscape(A4), rightMargin=28, leftMargin=28,
-                            topMargin=30, bottomMargin=32, title=statement['title'], author='Aléo Conseils')
+                            topMargin=62, bottomMargin=32, title=statement['title'], author='Aléo Conseils')
     story = []
     def paragraph(text, style='CellSmall'):
         return Paragraph(escape(str(text)), styles[style])
@@ -182,11 +183,13 @@ def pdf_statement(statement):
         data = [[paragraph(h, 'HeadSmall') for h in HEADERS]]
         for row in group['rows']:
             values = detail_values(row)
+            if len(statement['groups']) > 1:
+                values[0] = group['name'] + ' — ' + values[0]
             values[0] += ' | ' + row['payment_label']
             if row['invoiced_on']:
-                values[0] += ' | Facture : ' + row['invoiced_on'].strftime('%d/%m/%Y')
+                values[0] += ' | Facture : ' + row['invoiced_on'].strftime('%d/%m/%y')
             if row['paid_on']:
-                values[0] += ' | Règlement : ' + row['paid_on'].strftime('%d/%m/%Y')
+                values[0] += ' | Règlement : ' + row['paid_on'].strftime('%d/%m/%y')
             data.append([paragraph(money(v) if i >= 6 and v is not None else ('Non renseigné' if i == 6 and v is None else 'Non calculée' if v is None else v)) for i, v in enumerate(values)])
         data.append([paragraph('TOTAL'), '', '', '', '', '', paragraph(money(group['gross']) + (' *' if group['missing_gross'] else '')),
                      paragraph(money(group['net'])), paragraph(money(group['commission']))])
@@ -201,6 +204,7 @@ def pdf_statement(statement):
         if group['missing_gross']:
             story.append(paragraph('* Total CA prestataire partiel : montants historiques non renseignés.'))
     def footer(canvas, document):
+        canvas.drawImage(ALEO_LOGO, 28, landscape(A4)[1]-58, width=124, height=48, preserveAspectRatio=True)
         canvas.setFont('Helvetica', 8)
         canvas.drawString(28, 16, 'Aléo Conseils | Relevé de commissions | Montants en EUR')
         canvas.drawRightString(landscape(A4)[0] - 28, 16, f'Page {document.page}')
