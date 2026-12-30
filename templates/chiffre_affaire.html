@@ -57,7 +57,7 @@
     <div class="kpi-tile"><div class="kpi-label">CA net · {{ period }}</div><div class="kpi-value">{{ '%.2f'|format(monthly_total.ca) }} EUR</div><small>CA annuel : {{ '%.2f'|format(ca_annuel_perso) }} EUR</small></div>
     <div class="kpi-tile"><div class="kpi-label">Commissions commerciales</div><div class="kpi-value">{{ '%.2f'|format(monthly_total.commercial) }} EUR{{ ' *' if monthly_total.pending else '' }}</div></div>
     {% if admin %}
-    <div class="kpi-tile"><div class="kpi-label">Commission admin · 10 %</div><div class="kpi-value">{{ '%.2f'|format(monthly_total.admin) }} EUR</div></div>
+    <div class="kpi-tile"><div class="kpi-label">Commission admin · hors admin et Julien</div><div class="kpi-value">{{ '%.2f'|format(monthly_total.admin) }} EUR</div></div>
     <div class="kpi-tile"><div class="kpi-label">Solde Aléo après commissions</div><div class="kpi-value">{{ '%.2f'|format(monthly_total.aleo) }} EUR{{ ' *' if monthly_total.pending else '' }}</div></div>
     {% endif %}
 </section>
@@ -97,7 +97,7 @@
                     <th>Contrat</th>
                     <th>CA net</th>
                     <th>Commission commercial</th>
-                    {% if current_user.role == 'admin' %}<th>Admin · 10 %</th><th>Solde Aléo</th>{% endif %}
+                    {% if current_user.role == 'admin' %}<th>Part admin</th><th>Solde Aléo</th>{% endif %}
                     {% if current_user.role == 'admin' %}<th class="text-end">Action</th>{% endif %}
                 </tr>
             </thead>

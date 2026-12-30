@@ -5,6 +5,14 @@ from datetime import date
 SOURCE_RATES = {'ade': Decimal('35'), 'direct': Decimal('0')}
 
 
+PERSONAL_SALES = ('admin', 'julien')
+
+
+def personal_sale(commercial):
+    """The recorded signer, not the viewer or the current client owner."""
+    return (commercial or '').strip().casefold() in PERSONAL_SALES
+
+
 def finance_period(args, default_year, default_month=None):
     """One period contract for screens and accounting exports; blank means a year."""
     try:
@@ -77,14 +85,21 @@ def contract_details(form, required=True):
 def insert_revenue(cur, revenue_date, commercial, dossier, client_id, amount, source, supplier_name=None,
                    signed_on=None, energy_type=None):
     initial, retained, net = revenue_breakdown(amount, source)
+    # Finance is optional on older installations. Use its existing override
+    # so the installed trigger also records zero on new personal dossiers.
+    exempt = False
+    if personal_sale(commercial):
+        cur.execute("""SELECT 1 FROM pg_attribute WHERE attrelid='revenus'::regclass
+                       AND attname='admin_amount_override' AND NOT attisdropped""")
+        exempt = bool(cur.fetchone())
     # A single statement snapshots the configured rate alongside the CA.
-    cur.execute('''
+    cur.execute(f'''
         INSERT INTO revenus (date, commercial, dossier, client_id, montant, commission_rate, aleo_rate,
-                             initial_amount, revenue_source, supplier_rate, supplier_name, signed_on, energy_type)
+                             initial_amount, revenue_source, supplier_rate, supplier_name, signed_on, energy_type{", admin_amount_override" if exempt else ""})
         SELECT %s, %s, %s, %s, %s,
                CASE WHEN %s = 'ade' THEN u.commission_rate ELSE u.direct_commission_rate END,
                100 - CASE WHEN %s = 'ade' THEN u.commission_rate ELSE u.direct_commission_rate END,
-               %s, %s, %s, %s, %s, %s
+               %s, %s, %s, %s, %s, %s{", 0" if exempt else ""}
         FROM (SELECT 1) seed
         LEFT JOIN users u ON u.username = %s
     ''', (revenue_date, commercial, dossier, client_id, net, source, source, initial, source, SOURCE_RATES[source], supplier_name, signed_on, energy_type, commercial))
@@ -105,7 +120,7 @@ def commission_values(row):
 def commission_summary(rows):
     """Sum rounded revenue shares by salesperson and calendar month.
 
-    Admin earns 10% of recorded Aleo turnover, before commercial commission.
+    The admin share applies only to other salespeople’s turnover.
     Unknown commercial rates leave the Aleo balance incomplete, not the admin fee.
     """
     def empty():
@@ -115,7 +130,12 @@ def commission_summary(rows):
     total, people, months = empty(), {}, {}
     for row in rows:
         amount = Decimal(str(row['montant']))
-        admin = Decimal(str(row['admin_amount_override'])) if row.get('admin_amount_override') is not None else (amount * Decimal('.10')).quantize(Decimal('.01'), rounding=ROUND_HALF_UP)
+        if personal_sale(row.get('commercial')):
+            admin = Decimal('0.00')
+        elif row.get('admin_amount_override') is not None:
+            admin = Decimal(str(row['admin_amount_override']))
+        else:
+            admin = (amount * Decimal('.10')).quantize(Decimal('.01'), rounding=ROUND_HALF_UP)
         shares = commission_values(row)
         row['commission_amount'] = shares[0] if shares else None
         row['aleo_amount'] = shares[1] if shares else None

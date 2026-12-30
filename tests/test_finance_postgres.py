@@ -97,6 +97,75 @@ class FinancePostgresTests(unittest.TestCase):
             cur.execute(query,params)
             return cur.fetchone()[0]
 
+    def test_personal_sales_block_unbilled_admin_entries(self):
+        from commissions import insert_revenue
+        with self.conn.cursor() as cur:
+            insert_revenue(cur,date(2026,9,15),'admin','Personnel',1,Decimal('100'),'direct',
+                           signed_on=date(2026,9,15))
+            cur.execute('SELECT * FROM finance_settings')
+            settings=dict(cur.fetchone())
+            rows=load_rows(cur,dict(id=1,role='admin'),{'year':'2026'},settings)
+            self.assertEqual([r['amount'] for r in rows if r['category']=='team'],[0,0])
+            self.assertEqual([r['amount'] for r in rows if r['category']=='clients'],[195,30])
+            self.assertFalse(load_rows(cur,dict(id=1,role='admin'),
+                {'year':'2026','category':'team','pending_billing':'1'},settings))
+        self.conn.commit()
+        self.assertEqual(self.scalar("SELECT amount FROM finance_entries WHERE revenue_id=2 AND category='team'"),0)
+        self.post('/invoices',entry_id=2,kind='standard',issued_on='2026-10-01',due_on='2026-11-01')
+        self.assertEqual(self.scalar('SELECT count(*) FROM finance_invoices'),0)
+        self.assertEqual(self.scalar('SELECT amount FROM finance_entries WHERE id=2'),65)
+
+    def test_exempt_admin_draft_cannot_be_issued(self):
+        with self.conn.cursor() as cur:
+            cur.execute("UPDATE revenus SET commercial='Alice'")
+        self.conn.commit()
+        self.post('/invoices',entry_id=2,kind='standard',issued_on='2026-10-01',due_on='2026-11-01')
+        with self.conn.cursor() as cur:
+            cur.execute("UPDATE revenus SET commercial='admin'")
+        self.conn.commit()
+        self.post('/invoices/1/issue')
+        self.assertEqual(self.scalar('SELECT status FROM finance_invoices'),'draft')
+        self.assertEqual(self.scalar('SELECT net FROM finance_invoices'),65)
+        self.post('/invoices/1/cancel')
+        self.assertEqual(self.scalar('SELECT status FROM finance_invoices'),'cancelled')
+
+    def test_existing_admin_deposit_remains_payable_without_new_balance(self):
+        with self.conn.cursor() as cur:
+            cur.execute("UPDATE revenus SET commercial='Alice'")
+        self.conn.commit()
+        self.post('/invoices',entry_id=2,kind='deposit',deposit_amount='20',issued_on='2026-10-01',due_on='2026-11-01')
+        self.post('/invoices/1/issue')
+        with self.conn.cursor() as cur:
+            cur.execute("UPDATE revenus SET commercial='Julien'")
+        self.conn.commit()
+        self.post('/invoices/1/payments',amount='24',paid_on='2026-10-10',reference='test')
+        with self.conn.cursor() as cur:
+            cur.execute('SELECT * FROM finance_settings')
+            rows=load_rows(cur,dict(id=1,role='admin'),{'year':'2026','category':'team'},dict(cur.fetchone()))
+        self.assertEqual((rows[0]['amount'],rows[0]['received'],rows[0]['to_invoice']),(20,20,0))
+        self.assertEqual(self.scalar('SELECT total FROM finance_invoices'),24)
+        self.assertEqual(self.scalar('SELECT amount FROM finance_payments'),24)
+
+    def test_ca_pdf_direct_split_is_scoped_and_read_only(self):
+        from io import BytesIO
+        from pypdf import PdfReader
+        with self.conn.cursor() as cur:
+            cur.execute("""UPDATE revenus SET montant=1968.74,commission_rate=95,aleo_rate=5;
+                INSERT INTO revenus(date,signed_on,commercial,dossier,montant,commission_rate,aleo_rate)
+                VALUES ('2026-09-11','2026-09-11','Julien','Second',1146.95,95,5),
+                       ('2026-09-12','2026-09-12','Alice','Autre',100,95,5)""")
+        self.conn.commit()
+        path = '/finance/export/pdf?year=2026&month=9'
+        def content(query):
+            response = self.client.get(path + query)
+            return ' '.join(PdfReader(BytesIO(response.data)).pages[0].extract_text().split())
+        julien = content('&commercial=Julien')
+        self.assertIn('Julien 3 115,69 € 2 959,90 € 155,79 € 0,00 €',julien)
+        self.assertNotIn('-155,78',julien)
+        self.assertIn('Alice 100,00 € 95,00 € -5,00 € 10,00 €',content(''))
+        self.assertIn('155,79',content('&beneficiary=2'))
+        self.assertEqual(self.scalar("SELECT sum(amount) FROM finance_entries WHERE category='team'"),Decimal('321.57'))
+
     def test_ca_pdf_aleo(self):
         from html import unescape
         from io import BytesIO
@@ -113,7 +182,7 @@ class FinancePostgresTests(unittest.TestCase):
         text = ' '.join(p.extract_text() for p in pdf.pages)
         self.assertEqual(pdf.metadata.author,'Aléo Conseils')
         self.assertEqual(text.count('Client test'),1)
-        for expected in ('Julien','650,00','195,00','390,00','65,00','Signature','29/12/26','01/02/27','Solde Aléo'):
+        for expected in ('Julien','650,00','195,00','455,00','0,00','Signature','29/12/26','01/02/27','Commission Aléo'):
             self.assertIn(expected,text)
         for unwanted in ('Synergy Group','Filtres :','basis=','2027-02-05'):
             self.assertNotIn(unwanted,text)
@@ -122,7 +191,7 @@ class FinancePostgresTests(unittest.TestCase):
         self.login(2,'Julien','commercial')
         personal = PdfReader(BytesIO(self.client.get(href).data)).pages[0].extract_text()
         self.assertIn('29/12/26',personal)
-        self.assertNotIn('Solde Aléo',personal)
+        self.assertNotIn('Commission Aléo',personal)
         self.assertNotIn('Part admin',personal)
 
     def test_monthly_report_to_individual_billing(self):
@@ -135,7 +204,7 @@ class FinancePostgresTests(unittest.TestCase):
         link = re.search(r'href="([^"]+)">Septembre</a>', matrix)
         month = self.client.get(unescape(link[1])).get_data(as_text=True)
         shares = month.split('id="ca-shares">')[1].split('</section>')[0]
-        self.assertIn('260,00', shares)
+        self.assertIn('195,00', shares)
         action = re.search(r'href="([^"]+)" aria-label="Préparer la facturation de Julien', shares)
         invoice = self.client.get(unescape(action[1])).get_data(as_text=True)
         self.assertIn('195,00', invoice)
@@ -151,7 +220,10 @@ class FinancePostgresTests(unittest.TestCase):
         self.assertEqual(self.client.get('/finance/?year=oops').status_code,400)
 
     def test_unified_hub_admin_beneficiary_and_export_scope(self):
-        # Admin's team commission belongs to admin even though Julien signed the dossier.
+        # A non-exempt sale must still contribute to the admin's team commission.
+        with self.conn.cursor() as cur:
+            cur.execute("INSERT INTO revenus(date,signed_on,commercial,dossier,montant,commission_rate,aleo_rate) VALUES('2026-09-11','2026-09-11','Alice','Autre',650,30,70)")
+        self.conn.commit()
         response=self.client.get('/finance/?year=2026&beneficiary=1')
         self.assertEqual(response.status_code,200)
         self.assertIn(b'65.00',response.data)

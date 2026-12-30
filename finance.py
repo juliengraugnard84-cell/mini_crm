@@ -8,6 +8,7 @@ from functools import wraps
 from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for, send_file
 from psycopg2.extras import Json
 
+from commissions import PERSONAL_SALES, personal_sale
 from finance_core import money, positive, schedule, period, summarize, invoice_state, CATEGORIES, ADJUSTMENTS, monthly_overview
 
 
@@ -23,12 +24,13 @@ def sync_entries(cur):
         FROM revenus r JOIN users u ON u.username=r.commercial
         WHERE r.commission_rate IS NOT NULL AND r.aleo_rate IS NOT NULL AND r.montant>=0
         ON CONFLICT(revenue_id,category) DO NOTHING''')
-    # Preserve the existing 10% rule on every revenue, including own dossiers.
+    # Never overwrite the original ledger during a resynchronization.
     cur.execute('''INSERT INTO finance_entries(revenue_id,user_id,category,amount,legacy_status)
-        SELECT r.id,s.admin_id,'team',COALESCE(r.admin_amount_override,round(r.montant::numeric*0.10,2)),'to_invoice'
+        SELECT r.id,s.admin_id,'team',CASE WHEN lower(btrim(r.commercial)) IN %s THEN 0
+            ELSE COALESCE(r.admin_amount_override,round(r.montant::numeric*0.10,2)) END,'to_invoice'
         FROM revenus r CROSS JOIN finance_settings s
         WHERE s.id=1 AND s.admin_id IS NOT NULL AND r.montant>=0
-        ON CONFLICT(revenue_id,category) DO NOTHING''')
+        ON CONFLICT(revenue_id,category) DO NOTHING''', (PERSONAL_SALES,))
 
 
 def date_basis(args):
@@ -82,6 +84,7 @@ def load_rows(cur, user, args, settings):
     ids = [r['id'] for r in rows]
     cur.execute('''SELECT l.entry_id, sum(l.amount) AS billed,
         sum(CASE WHEN i.total=0 THEN 0 ELSE l.amount*COALESCE(p.paid,0)/i.total END) AS received,
+        sum(l.amount) FILTER (WHERE i.status='issued' AND l.category='team') AS issued_team,
         bool_or(i.status='draft') AS draft
         FROM finance_invoice_lines l JOIN finance_invoices i ON i.id=l.invoice_id
         LEFT JOIN (SELECT invoice_id,sum(amount) paid FROM finance_payments GROUP BY invoice_id) p ON p.invoice_id=i.id
@@ -104,18 +107,30 @@ def load_rows(cur, user, args, settings):
         legacy = row['legacy_status']
         billed = money(inv.get('billed', row['amount'] if legacy in ('invoiced', 'paid') else 0))
         received = money(inv.get('received', row['amount'] if legacy == 'paid' else 0))
+        exempt = personal_sale(row['commercial'])
+        row['admin_exempt'] = exempt and row['category'] == 'team'
+        if row['admin_exempt'] and legacy not in ('invoiced','paid'):
+            # Preserve the issued principal (including deposits), never the unbilled 10%.
+            row['amount'] = money(inv.get('issued_team') or 0)
+        if exempt and 'team_amount' in row:
+            row['team_amount'] = Decimal('0.00')
         net = row['amount'] - row['clawback'] + row['regularization']
         row.update(received=received, remaining=net-received, to_invoice=max(Decimal(0), net-billed))
+        if row['admin_exempt']:
+            row['to_invoice'] = Decimal('0.00')
         row['invoice_status'] = 'draft' if inv.get('draft') else 'invoiced' if billed else 'to_invoice'
         row['payment_status'] = 'paid' if row['remaining'] <= 0 else 'partial' if received else 'pending'
         if row['remaining'] > 0 and due and row['payable_on'] < date.today():
             row['payment_status'] = 'late'
+        if row['admin_exempt'] and not billed and not inv.get('draft'):
+            row['invoice_status'] = row['payment_status'] = 'exempt'
         row['category_label'] = CATEGORIES[row['category']]
     return [r for r in rows if all(not args.get(k) or args[k] == r[k] for k in ('invoice_status','payment_status'))
             and (args.get('pending_billing')!='1' or r['to_invoice']>0)]
 
 
 def register_finance(crm):
+    crm.app.add_template_global(personal_sale, 'personal_sale')
     bp = Blueprint('finance', __name__, url_prefix='/finance')
 
     def guarded(admin=False):
@@ -128,6 +143,10 @@ def register_finance(crm):
                     abort(403)
                 conn = crm.get_db()
                 with conn.cursor() as cur:
+                    if user['role'] == 'admin':
+                        cur.execute("SELECT 1 FROM users WHERE id=%s AND role='admin'", (user['id'],))
+                        if not cur.fetchone():
+                            abort(403)
                     cur.execute("SELECT to_regclass('finance_settings') AS ready")
                     if not cur.fetchone()['ready']:
                         return render_template('finance_setup.html'), 503
@@ -149,6 +168,10 @@ def register_finance(crm):
             abort(404)
         if session['user']['role'] != 'admin' and row['user_id'] != session['user']['id']:
             abort(403)
+        if table == 'finance_entries' and row['category'] == 'team':
+            cur.execute('SELECT commercial FROM revenus WHERE id=%s', (row['revenue_id'],))
+            if personal_sale(cur.fetchone()['commercial']):
+                raise ValueError('Aucune commission admin sur les dossiers personnels admin ou Julien.')
         return dict(row)
 
     @bp.route('/')
@@ -464,6 +487,12 @@ def register_finance(crm):
             inv = owned(cur,'finance_invoices',invoice_id)
             if inv['status']!='draft':
                 raise ValueError('Cette facture a déjà été émise ou annulée.')
+            if inv['kind'] != 'credit':
+                cur.execute('''SELECT r.commercial FROM finance_invoice_lines l
+                    JOIN finance_entries e ON e.id=l.entry_id JOIN revenus r ON r.id=e.revenue_id
+                    WHERE l.invoice_id=%s AND e.category='team' ''',(invoice_id,))
+                if any(personal_sale(r['commercial']) for r in cur.fetchall()):
+                    raise ValueError('Ce brouillon contient une commission admin annulée. Recréez-le sans cette ligne.')
             cur.execute('SELECT * FROM finance_profiles WHERE user_id=%s FOR UPDATE',(inv['user_id'],))
             profile = cur.fetchone()
             if inv['issued_on']>date.today() or (profile['last_issued'] and inv['issued_on']<profile['last_issued']):
@@ -542,9 +571,10 @@ def register_finance(crm):
             abort(400)
         admin = session['user']['role'] == 'admin'
         with crm.get_db().cursor() as cur:
-            cur.execute("SELECT 1 FROM users WHERE id=%s AND role=%s", (session['user']['id'],session['user']['role']))
-            if not cur.fetchone():
-                abort(403)
+            if not admin:
+                cur.execute("SELECT 1 FROM users WHERE id=%s AND role='commercial'", (session['user']['id'],))
+                if not cur.fetchone():
+                    abort(403)
             cur.execute('SELECT * FROM finance_settings WHERE id=1')
             rows = load_rows(cur,session['user'],request.args,dict(cur.fetchone()))
         from finance_exports import report, billing_report

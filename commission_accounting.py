@@ -56,11 +56,11 @@ def accounting_pdf(rows, year, month=None, admin=False, scope='Tous les commerci
              p('Période basée sur la date du revenu enregistré. Montants en euros.'),
              p('CA Aléo : montant après retenue fournisseur, avant commissions.')]
     if admin:
-        story += [p('Commission admin : 10 % du CA Aléo, calculée et arrondie au centime sur chaque revenu.'),
+        story += [p('Commission admin de 10 % hors dossiers admin et Julien, arrondie au centime par revenu.'),
                   p('Solde Aléo : CA Aléo moins commissions commerciales et commission admin.')]
     if summary['total']['pending']:
         story += [p(f"* {summary['total']['pending']} revenu(s) sans taux commercial : totaux de commissions commerciales"
-                    + (' et de solde Aléo incomplets. La commission admin inclut ces revenus.' if admin else ' incomplets.'))]
+                    + (' et de solde Aléo incomplets. Les dossiers admin et Julien restent exonérés.' if admin else ' incomplets.'))]
     if not rows:
         story.append(p('Aucun revenu enregistré pour cette période.'))
     story += [Spacer(1, 14), p('Récapitulatif par commercial', 'Heading2'),

@@ -27,3 +27,7 @@ assert.ok(preview('1.234').includes('Saisissez'));
 assert.ok(!preview('1000', 'ade', {showCommission: 'false'}).includes('Commission admin'));
 assert.ok(preview('1000', 'ade', {ade: ''}).includes('non configuré'));
 console.log('OK: preview, cent rounding, admin balance, limits and commercial visibility');
+
+const personal = preview('1000','direct',{direct:'95',adminExempt:'true'});
+assert.ok(personal.includes('Commission admin : 0,00'));
+assert.ok(personal.includes('Solde Aléo : 50,00'));
