@@ -5,7 +5,6 @@ from xml.sax.saxutils import escape
 from zipfile import ZipFile, ZIP_DEFLATED
 from pathlib import Path
 
-from finance_core import summarize
 
 
 def pdf_document(title, subtitle, headers, rows, notes=(), landscape=False, logo=None):
@@ -85,21 +84,15 @@ def spreadsheet(headers,rows):
     return stream
 
 
-def report(rows,fmt,filters):
+def report(rows,fmt,filters,*,admin=False):
     headers=['Client','Commercial','Bénéficiaire','Rémunération','Signature','Fournisseur','Partenaire','Énergie',
              'CA ALEO','Commission HT','Décommission','Contestée','Régularisation','Encaissé HT','Solde HT','À facturer HT','Facturation prévue','Paiement prévu']
     fields=['client_name','commercial','beneficiary','category_label','signed_on','supplier_name','partner','energy_type',
             'ca','amount','clawback','disputed','regularization','received','remaining','to_invoice','billing_on','payable_on']
     if fmt=='xlsx':
         return spreadsheet(headers,[[r.get(f) for f in fields] for r in rows])
-    totals=summarize(rows)
-    values=[(r['client_name'],r['category_label'],r['amount'],r['clawback'],r['received'],r['remaining'],r['payable_on']) for r in rows]
-    return pdf_document('Synergy Group — Synthèse financière',
-        'Filtres : '+', '.join(f'{k}={v}' for k,v in filters.items())+'\nCA ALEO dédupliqué : '+str(totals['ca'])+' €',
-        ['Client','Rémunération','Brut HT','Décommission','Encaissé HT','Solde HT','Paiement prévu'],values,
-        [f'Commissions nettes : {totals["net"]} € · reste à facturer : {totals["to_invoice"]} €',
-         'Le CA ALEO est dédupliqué par revenu dans les totaux ; les lignes distinguent les bénéficiaires.'],landscape=True,
-         logo=str(Path(__file__).parent/'static'/'branding'/'synergygroup-logo.png'))
+    from finance_ca_pdf import ca_pdf
+    return ca_pdf(rows, filters, admin)
 
 
 def billing_report(rows,fmt,filters):

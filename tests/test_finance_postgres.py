@@ -97,6 +97,33 @@ class FinancePostgresTests(unittest.TestCase):
             cur.execute(query,params)
             return cur.fetchone()[0]
 
+    def test_ca_pdf_aleo(self):
+        from html import unescape
+        from io import BytesIO
+        import re
+        from pypdf import PdfReader
+        with self.conn.cursor() as cur:
+            cur.execute("UPDATE revenus SET date='2026-12-01',signed_on='2026-12-29'")
+        self.conn.commit()
+        page = self.client.get('/finance/?year=2026&month=12&beneficiary=&basis=accounting').get_data(as_text=True)
+        href = unescape(re.search(r'href="([^"]+)">Exporter PDF',page)[1])
+        response = self.client.get(href)
+        self.assertIn('aleo-ca-',response.headers['Content-Disposition'])
+        pdf = PdfReader(BytesIO(response.data))
+        text = ' '.join(p.extract_text() for p in pdf.pages)
+        self.assertEqual(pdf.metadata.author,'Aléo Conseils')
+        self.assertEqual(text.count('Client test'),1)
+        for expected in ('Julien','650,00','195,00','390,00','65,00','01/02/27','Solde Aléo'):
+            self.assertIn(expected,text)
+        for unwanted in ('Synergy Group','Filtres :','basis=','2027-02-05'):
+            self.assertNotIn(unwanted,text)
+        self.login(2,'Julien','admin')
+        self.assertEqual(self.client.get(href).status_code,403)
+        self.login(2,'Julien','commercial')
+        personal = PdfReader(BytesIO(self.client.get(href).data)).pages[0].extract_text()
+        self.assertNotIn('Solde Aléo',personal)
+        self.assertNotIn('Part admin',personal)
+
     def test_monthly_report_to_individual_billing(self):
         import re
         from html import unescape
