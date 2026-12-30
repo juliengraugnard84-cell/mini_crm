@@ -113,7 +113,7 @@ class FinancePostgresTests(unittest.TestCase):
         text = ' '.join(p.extract_text() for p in pdf.pages)
         self.assertEqual(pdf.metadata.author,'Aléo Conseils')
         self.assertEqual(text.count('Client test'),1)
-        for expected in ('Julien','650,00','195,00','390,00','65,00','01/02/27','Solde Aléo'):
+        for expected in ('Julien','650,00','195,00','390,00','65,00','Signature','29/12/26','01/02/27','Solde Aléo'):
             self.assertIn(expected,text)
         for unwanted in ('Synergy Group','Filtres :','basis=','2027-02-05'):
             self.assertNotIn(unwanted,text)
@@ -121,6 +121,7 @@ class FinancePostgresTests(unittest.TestCase):
         self.assertEqual(self.client.get(href).status_code,403)
         self.login(2,'Julien','commercial')
         personal = PdfReader(BytesIO(self.client.get(href).data)).pages[0].extract_text()
+        self.assertIn('29/12/26',personal)
         self.assertNotIn('Solde Aléo',personal)
         self.assertNotIn('Part admin',personal)
 

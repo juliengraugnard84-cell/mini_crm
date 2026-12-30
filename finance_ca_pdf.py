@@ -15,7 +15,7 @@ def amounts(rows, admin):
     for row in rows:
         rec = dossiers.setdefault(row['revenue_id'], dict(
             name=row['commercial'] or 'Non attribué', client=row['client_name'] or '—',
-            ca=money(row['ca']), due=row['payable_on'], clients=None, team=None))
+            ca=money(row['ca']), signed=row['signed_on'], due=row['payable_on'], clients=None, team=None))
         rec[row['category']] = money(row['amount'])
     for rec in dossiers.values():
         if admin and rec['team'] is not None and rec['clients'] is not None:
@@ -92,14 +92,15 @@ def ca_pdf(rows, filters, admin=False):
     details = []
     for r in records:
         groups[r['name']].append(r)
+        signed = r['signed'].strftime('%d/%m/%y') if r['signed'] else '—'
         due = r['due'].replace(day=1).strftime('%d/%m/%y') if r['due'] else '—'
-        details.append([cell(r['name'],True),cell(r['client']),cell(due)] +
+        details.append([cell(r['name'],True),cell(r['client']),cell(signed),cell(due)] +
                        [cell(euro(r.get(k)),right=True) for k,_ in fields])
     if details:
-        widths = [110,190,85] if admin else [145,290,100]
+        widths = [96,166,66,85] if admin else [130,220,85,100]
         story.extend([cell(f'Détail des dossiers ({len(records)})',True,size=12), Spacer(1,6),
-                      table(['Commercial','Client','Paiement prévu',*labels],details,
-                            widths+[(773-sum(widths))/len(fields)]*len(fields),3)])
+                      table(['Commercial','Client','Signature','Paiement prévu',*labels],details,
+                            widths+[(773-sum(widths))/len(fields)]*len(fields),4)])
         recap = [[cell(name)] + [cell(euro(v),right=True) for v in totals(items)]
                  for name, items in groups.items()]
         recap.append([cell('Total général',True)]+[cell(euro(v),True,True,blue) for v in overall])
