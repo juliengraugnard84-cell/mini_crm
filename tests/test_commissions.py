@@ -24,6 +24,12 @@ class CommissionTests(unittest.TestCase):
         self.assertEqual(rows[0]['aleo_balance'], Decimal('390'))
         self.assertIsNone(rows[2]['aleo_balance'])
 
+    def test_personal_sales_never_add_admin_fee(self):
+        for name in ('admin',' Julien ', 'JULIEN'):
+            row=dict(date=date(2026,12,1),commercial=name,montant='100',commission_rate=95,aleo_rate=5)
+            totals=commission_summary([row])['total']
+            self.assertEqual((totals['commercial'],totals['aleo'],totals['admin']),(95,5,0))
+
     def test_admin_rounds_each_revenue_and_empty_summary(self):
         rows = [dict(date=date(2026, 1, 1), commercial='Alice', montant='0.05',
                      commission_rate=50, aleo_rate=50) for _ in range(2)]

@@ -1,5 +1,13 @@
 # Journal des changements
 
+## 30 décembre 2026 · Commission admin sur les dossiers personnels
+
+La part admin est nulle sur les dossiers attribués à admin ou Julien, indépendamment du taux commercial. Les montants déjà émis et les paiements restent conservés. Une ligne admin en attente ne peut plus être facturée et un brouillon contenant une telle ligne doit être recréé. Les autres commerciaux gardent les règles existantes.
+
+## 30 décembre 2026 · Export PDF du CA
+
+Ajout de la date de signature au format jj/mm/aa entre le client et le paiement prévu. Les montants et la période de sélection restent inchangés.
+
 ## 28 décembre 2026 · Accise · import et vérification des pièces
 
 Le navigateur identifie les fichiers vides ou de format non admis avant envoi. Le serveur indique le rang de la pièce refusée sans placer son nom dans la session. Une action administrateur permet de reprendre les lectures en erreur du seul dossier ouvert. L’historique conserve chaque relance.

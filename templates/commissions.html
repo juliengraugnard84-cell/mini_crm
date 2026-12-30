@@ -27,8 +27,8 @@
     {% if admin %}<div class="col-12 col-sm-6 col-xl-3"><div class="card p-3 h-100 border-primary"><span class="text-muted">Ma commission admin · 10 %</span><strong class="fs-4 text-primary">{{ money(summary.total.admin) }}</strong></div></div>
     <div class="col-12 col-sm-6 col-xl-3"><div class="card p-3 h-100"><span class="text-muted">Solde Aléo après commissions</span><strong class="fs-4">{{ money(summary.total.aleo) }}{{ ' *' if pending else '' }}</strong></div></div>{% endif %}
 </section>
-<p class="small text-muted">CA Aléo = CA enregistré après retenue fournisseur. Les mois correspondent à la date du revenu.{% if admin %} Votre commission est calculée sur chaque revenu : CA Aléo × 10 %, arrondi au centime. Solde Aléo = CA − commission commerciale − commission admin.{% endif %}</p>
-{% if pending %}<div class="alert alert-warning">* {{ pending }} revenu(s) sans taux commercial : les commissions commerciales{% if admin %} et le solde Aléo{% endif %} sont incomplets.{% if admin %} Votre commission de 10 % inclut ces revenus. <a href="{{ url_for('chiffre_affaire', year=year, month=month or '', commercial=commercial) }}">Compléter les taux dans le CA</a>.{% endif %}</div>{% endif %}
+<p class="small text-muted">CA Aléo = CA enregistré après retenue fournisseur. Les mois correspondent à la date du revenu.{% if admin %} Les dossiers admin et Julien sont exonérés. Pour les autres, la commission admin est de 10 % du CA Aléo, arrondie au centime. Solde Aléo = CA − commission commerciale − commission admin.{% endif %}</p>
+{% if pending %}<div class="alert alert-warning">* {{ pending }} revenu(s) sans taux commercial : les commissions commerciales{% if admin %} et le solde Aléo{% endif %} sont incomplets.{% if admin %} Les dossiers admin et Julien restent exonérés. <a href="{{ url_for('chiffre_affaire', year=year, month=month or '', commercial=commercial) }}">Compléter les taux dans le CA</a>.{% endif %}</div>{% endif %}
 {% if admin %}
 <section class="card mb-4">
     <div class="p-3 border-bottom"><h2 class="h5 mb-0">Total par commercial · {{ year }}</h2></div>

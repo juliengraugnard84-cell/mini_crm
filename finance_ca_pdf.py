@@ -5,6 +5,7 @@ from io import BytesIO
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+from commissions import personal_sale
 from finance_core import money, period
 
 LOGO = Path(__file__).parent / 'static' / 'branding' / 'aleo-conseils-logo.png'
@@ -15,9 +16,11 @@ def amounts(rows, admin):
     for row in rows:
         rec = dossiers.setdefault(row['revenue_id'], dict(
             name=row['commercial'] or 'Non attribué', client=row['client_name'] or '—',
-            ca=money(row['ca']), due=row['payable_on'], clients=None, team=None))
+            ca=money(row['ca']), signed=row['signed_on'], due=row['payable_on'], clients=None, team=None))
         rec[row['category']] = money(row['amount'])
     for rec in dossiers.values():
+        if admin and personal_sale(rec['name']) and rec['team'] is None:
+            rec['team'] = Decimal('0.00')
         if admin and rec['team'] is not None and rec['clients'] is not None:
             rec['aleo'] = rec['ca'] - rec['clients'] - rec['team']
     return sorted(dossiers.values(), key=lambda r: (r['name'].casefold(), r['client'].casefold()))
@@ -36,7 +39,7 @@ def ca_pdf(rows, filters, admin=False):
     records = amounts(rows, admin)
     fields = [('ca', 'CA généré'), ('clients', 'Part commercial')]
     if admin:
-        fields.extend([('aleo', 'Solde Aléo'), ('team', 'Part admin')])
+        fields.extend([('aleo', 'Commission Aléo'), ('team', 'Part admin')])
     navy, blue, pale = '#18324A', '#006894', '#EAF5FA'
     stream = BytesIO()
     doc = SimpleDocTemplate(stream, pagesize=landscape(A4), leftMargin=28, rightMargin=28,
@@ -92,21 +95,22 @@ def ca_pdf(rows, filters, admin=False):
     details = []
     for r in records:
         groups[r['name']].append(r)
+        signed = r['signed'].strftime('%d/%m/%y') if r['signed'] else '—'
         due = r['due'].replace(day=1).strftime('%d/%m/%y') if r['due'] else '—'
-        details.append([cell(r['name'],True),cell(r['client']),cell(due)] +
+        details.append([cell(r['name'],True),cell(r['client']),cell(signed),cell(due)] +
                        [cell(euro(r.get(k)),right=True) for k,_ in fields])
     if details:
-        widths = [110,190,85] if admin else [145,290,100]
+        widths = [96,166,66,85] if admin else [130,220,85,100]
         story.extend([cell(f'Détail des dossiers ({len(records)})',True,size=12), Spacer(1,6),
-                      table(['Commercial','Client','Paiement prévu',*labels],details,
-                            widths+[(773-sum(widths))/len(fields)]*len(fields),3)])
+                      table(['Commercial','Client','Signature','Paiement prévu',*labels],details,
+                            widths+[(773-sum(widths))/len(fields)]*len(fields),4)])
         recap = [[cell(name)] + [cell(euro(v),right=True) for v in totals(items)]
                  for name, items in groups.items()]
         recap.append([cell('Total général',True)]+[cell(euro(v),True,True,blue) for v in overall])
         story.append(KeepTogether([Spacer(1,16),cell('Répartition par commercial',True,size=12),Spacer(1,6),
             table(['Commercial',*labels],recap,[201]+[572/len(fields)]*len(fields),1,True)]))
         if admin:
-            story.extend([Spacer(1,8),cell('Solde Aléo = CA généré - part commercial - part admin.',size=8)])
+            story.extend([Spacer(1,8),cell('Commission Aléo = CA généré - part du commercial - part admin.',size=8)])
         if None in overall:
             story.append(cell('À vérifier · Une part manque dans la sélection. Aucun montant manquant n’est estimé.',color='#944512'))
     else:

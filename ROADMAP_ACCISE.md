@@ -73,5 +73,9 @@
 
 ## Contrôle de séparation avec Finance · 28 décembre 2026
 
+- [x] 30 décembre 2026 · Exonération des commissions admin sur les dossiers personnels admin et Julien dans le CRM commercial. Aucune modification des honoraires fiscaux.
+
+- [x] 30 décembre 2026 · La colonne Signature du PDF CA utilise uniquement la date du revenu commercial.
+
 - [x] [Relevé de facturation des commerciaux](FACTURATION_RECETTE.md) limité aux commissions clients de Finance. Aucune reprise de données Accise.
 - [x] PDF Aléo Conseils, échéances au 1er et récapitulatif d’équipe avec la part admin de Finance, sans exposition dans les relevés individuels.

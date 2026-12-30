@@ -1,5 +1,15 @@
 # Facturation des commerciaux · recette locale
 
+## 30 décembre 2026 · dossiers personnels
+
+La règle porte sur le nom commercial enregistré sur le revenu, admin ou Julien, sans distinction de casse. Sur les nouveaux dossiers, le CRM enregistre la part admin nulle quand Finance est installé. Pour les anciennes lignes, Finance neutralise les montants non facturés lors du calcul sans écraser les écritures. Les factures émises, les avoirs et les paiements restent consultables. Le contrôle serveur refuse la création et l’émission de nouvelles commissions admin sur ces dossiers.
+
+Les contrôles couvrent les taux de 30 % et 95 %, les dossiers d’un tiers, l’accès direct, la relance d’un brouillon existant et le paiement d’un acompte antérieur. Pour deux dossiers totalisant 3 115,69 € à 95 %, la part commerciale est de 2 959,90 €, celle d’Aléo de 155,79 € et celle de l’admin de 0,00 €. Les exemples antérieurs à cette règle décrivent les recettes historiques.
+
+## Export CA · 30 décembre 2026
+
+Le relevé Aléo indique la date de signature enregistrée à côté du paiement prévu. Une signature au 29/12/26 apparaît avec le paiement du 01/02/27. Un tiret remplace une date absente. Contrôle du PDF administrateur et du PDF commercial sur données synthétiques, sans changement des montants.
+
 Le relevé administrateur se consulte dans **CA et facturation → Facturation**. La sélection initiale couvre les commerciaux en fonction et le mois courant. Le CA est le montant enregistré dans Finance pour les commissions restant à facturer. La référence provient du contrat financier. Un tiret indique une valeur absente.
 
 ## Contrôles sur données synthétiques

@@ -27,7 +27,7 @@
         }
         if (rate !== undefined && rate !== '') {
             const commission = (net * BigInt(Math.round(Number(rate) * 100)) + 5000n) / 10000n;
-            const admin = (net * 10n + 50n) / 100n;
+            const admin = preview.dataset.adminExempt === 'true' ? 0n : (net * 10n + 50n) / 100n;
             text += ` · Commission commercial (${rate} %) : ${money(commission)} · Commission admin : ${money(admin)} · Solde Aléo : ${money(net - commission - admin)}`;
         } else {
             text += ' · Taux commercial non configuré pour cette origine : configurez-le avant validation pour calculer les commissions.';
